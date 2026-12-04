@@ -1,0 +1,126 @@
+# Piani di lavoro del client (FratresManagerFE)
+
+Client Flutter del gestionale Fratres. Il backend (PostgreSQL + API FastAPI) è nel repository
+separato `..\FratresManagerBE`. Ogni fase del client ha un piano in questa cartella: il piano è la
+memoria del lavoro tra una chat e l'altra, come per il backend (`..\FratresManagerBE\docs\piani\`).
+
+## Documenti di riferimento
+- Requisiti funzionali (il cosa): https://claude.ai/artifact/2iVMeazrBuSSQfT815zWEJ
+- Specifiche tecniche (il come): https://claude.ai/artifact/4dwERnRNHBTqdkq8gVDYwn
+- **Contratto dell'API**: sezione «API» di `..\FratresManagerBE\README.md` (indirizzi, intestazioni,
+  codici d'errore) e, a backend avviato, `http://127.0.0.1:8000/api/v1/docs`. Il client legge solo
+  ciò che è scritto lì: un indirizzo o un campo che esiste nel codice del backend ma non nel
+  README non si usa finché il backend non lo documenta.
+
+## Fasi del client
+Ogni fase del client parte quando il contratto che le serve è **documentato nel README del
+backend**, non quando il codice del backend esiste.
+
+| Fase | Contenuto | Si parte quando | Stato | Piano |
+|---|---|---|---|---|
+| FE-1 | Fondamenta, accesso, utenze, dispositivi, registro | Fase 2 del backend (conclusa) | In preparazione | [fase-1.md](fase-1.md) |
+| FE-2 | Anagrafica: ricerca, scheda, inserimento, modifica, consensi, periodi, donazioni, unione, cancellazione, anonimizzazione | Fase 3 del backend (conclusa) | Da iniziare | — |
+| FE-3 | Calendario, prenotazioni, contatti, elenco da contattare, persone senza anagrafica, ospedale, avvisi, ricerca per le emergenze, regole | Passo P14 della fase 4 del backend (README con i codici d'errore) | Da iniziare | — |
+| FE-4 | Giornata in tempo reale | Fase 5 del backend conclusa | Da iniziare | — |
+| FE-5 | Lavoro senza rete (Specifiche 7.5): copia locale, coda, sincronizzazione, calcolo di idoneità in Dart | Fase 6 del backend conclusa | Da iniziare | — |
+| FE-6 | Report, esportazioni, messaggi | Fase 7 del backend conclusa | Da iniziare | — |
+
+Fuori da tutte le fasi, in seguito (Requisiti e Specifiche): app Android (RNF-06), accesso da fuori
+sede (RNF-14), avviso prima di sovrascrivere (RF-27), HTTPS con certificato interno (si prepara con
+l'installazione sul Server).
+
+Stati della fase: Da iniziare · In preparazione (piano scritto, decisioni aperte) · In corso ·
+Conclusa.
+
+## Come si lavora con un piano
+
+### Vincolo di questo ambiente: Claude non esegue `flutter`, `dart` né `git`
+Per istruzione globale dell'utente, Claude **scrive e modifica i file** ma non lancia mai comandi
+`flutter`, `dart` o `git` (nemmeno `flutter pub get`, `dart format`, `dart run build_runner`).
+Ne seguono tre regole:
+1. **Li esegue l'utente**: creazione del progetto, `flutter pub get`, `flutter analyze`,
+   `flutter test`, `flutter run`, i commit. Claude scrive nel piano il comando esatto e l'utente
+   riporta l'esito (anche solo incollando l'errore).
+2. **Ogni «Fatto quando» è un controllo che l'utente può eseguire e riportare** (il
+   `scripts\verifica.ps1` del client, `flutter test`, una prova a mano descritta passo per passo).
+   Un passo non è «Fatto» finché l'utente non ha riportato l'esito.
+3. **Niente generazione di codice** (`build_runner`, `freezed`, `json_serializable`, generatori
+   OpenAPI): non si può lanciare, quindi i modelli si scrivono a mano.
+
+### All'inizio di ogni chat
+1. Aprire il piano della fase «In corso» o «In preparazione» (tabella sopra).
+2. Leggere **Stato attuale**: passo corrente e prossima azione.
+3. Leggere solo il passo corrente e le sezioni delle Specifiche e del README del backend che cita.
+4. Se il passo è «In corso», ripartire dalle sue **Note per riprendere**.
+
+### Durante il lavoro
+- Un passo per volta; un passo finito corrisponde a un commit (lo fa l'utente).
+- Una scelta che non è nelle Specifiche va nella tabella **Decisioni** come «Proposta» e si
+  chiede all'utente; il codice che ne dipende aspetta la risposta. Le decisioni del client si
+  chiamano DFE-nn.
+- Se il client scopre che il contratto dell'API è incompleto o scomodo, non lo aggira: lo annota
+  in **Richieste al backend** nel piano della fase e lo propone all'utente, che decide se e dove
+  portarlo nel piano del backend. Nessun file del backend si modifica da qui.
+- Se emerge lavoro non previsto, si aggiunge un passo al piano invece di allargare quello corrente.
+
+### Alla fine di un passo (o prima di chiudere una chat lunga)
+1. L'utente esegue il controllo del passo (di norma `.\scripts\verifica.ps1`) e ne riporta l'esito.
+2. Si aggiornano nel piano: stato del passo, **Note per riprendere** (se non è finito),
+   **Stato attuale**, una riga nel **Diario**.
+3. Claude propone il messaggio di commit (italiano, Conventional Commits, senza altro testo); il
+   piano aggiornato fa parte dello stesso commit.
+
+Quando la chat si allunga, conviene fermarsi a un passo concluso, aggiornare il piano e ripartire
+in una chat nuova.
+
+### Alla fine della fase
+Tutti i passi «Fatto», verifica completa passata, prova a mano completa contro il backend locale,
+fase «Conclusa» nella tabella sopra; si propone il merge in `develop`. La fase successiva parte
+scrivendo il suo piano dal modello qui sotto e facendolo approvare prima del codice.
+
+## Regole
+- Nel repository, nei test e negli esempi **solo dati sintetici**. Il client non contiene mai
+  dati di donatori reali (dati sanitari, art. 9 GDPR); le prove a mano usano il backend locale con
+  i dati di sviluppo pseudonimizzati.
+- Il piano non ripete le Specifiche né il README del backend: rimanda alle sezioni.
+- Stati del passo: Da fare · In corso · Fatto · Bloccato (con il motivo).
+- Branch come nel backend: `master` (solo versioni rilasciate, tag `vX.Y.Z`), `develop`,
+  `feature/<descrizione>`, `fix/…`, `chore/…`, `docs/…` da `develop` (decisione DFE-13).
+
+## Modello di piano
+
+```markdown
+# Fase FE-N – <titolo>
+
+Branch: `feature/<nome>` · Specifiche: <sezioni> · Requisiti: <RF/RNF> · Backend: <fase e
+sezioni del README>
+
+## Stato attuale
+- Passo corrente: PN – <titolo> (<stato>)
+- Prossima azione: <una frase>
+- In attesa dell'utente: <decisioni o conferme, oppure «niente»>
+
+## Obiettivo e confini
+<cosa c'è alla fine della fase; cosa resta fuori e in quale fase va>
+
+## Decisioni
+| # | Domanda | Proposta | Stato | Rif. |
+|---|---|---|---|---|
+
+## Passi
+### P1 – <titolo>
+- Stato: Da fare
+- Specifiche: <sezioni>
+- Cosa: <attività>
+- File: <file o cartelle>
+- Fatto quando: <controllo che l'utente può eseguire e riportare>
+- Note per riprendere: —
+
+## Richieste al backend
+| # | Cosa manca o non va | Perché serve al client | Stato |
+|---|---|---|---|
+
+## Diario
+| Data | Passo | Esito | Commit proposto |
+|---|---|---|---|
+```
