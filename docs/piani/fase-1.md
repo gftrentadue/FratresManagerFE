@@ -7,7 +7,7 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P2 – Creazione del progetto (**Da fare**). DFE-1 … DFE-18 confermate il
+- Passo corrente: P2 – Creazione del progetto (**Da fare**). DFE-1 … DFE-19 confermate il
   14/12/2026. Nessun codice, nessun progetto Flutter ancora creato; il repository contiene solo
   `CLAUDE.md` e `docs/`.
 - Prossima azione: l'utente dà il via libera alla creazione del progetto; Claude lancia il comando
@@ -101,6 +101,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-16 | Come si rileva il collegamento? | Indicatore sempre visibile (collegato / non collegato, non la qualità) basato su `GET /stato` ogni 5 secondi, come il ripiego del tempo reale delle Specifiche; due tentativi consecutivi falliti = «non collegato» e una copertura che blocca le schermate finché il Server non risponde; al ritorno si riprende dove si era. Alt.: dedurlo solo dalle richieste fallite (non si accorge di una caduta mentre l'utente non fa nulla) | Confermata (14/12/2026) | 3, 7.2, 7.5 |
 | DFE-17 | Tema, componenti e che cosa vede LIVELLO_3 | Material 3 con tema denso da desktop, `NavigationRail` laterale, voci di menu dal ruolo (L1/AMM: utenze, registro; AMM: dispositivi), nessuna libreria di componenti in più. L3 vede dopo l'accesso una pagina «Nessuna funzione disponibile in questa versione» finché non c'è FE-3. Alt.: `fluent_ui` (aspetto Windows, ma non riusabile su Android) | Confermata (14/12/2026) | 7.7, RNF-06 |
 | DFE-18 | Quando e come si provano insieme client e backend? | Prove di integrazione **automatiche** in Dart, senza interfaccia, contro il backend vero (cartella `test_integrazione/`, fuori da `verifica.ps1`): `scripts\integrazione.ps1` avvia il backend di prova (comando di R-2), aspetta `GET /stato` sulla porta di prova, lancia `flutter test test_integrazione` e ferma il server. Struttura costruita in FE-1 (P7-bis), casi aggiunti a ogni fase, giro completo alla fine di **ogni** fase. Database dedicato `fratres_fe_test` (lo crea l'utente una volta), solo dati sintetici, riportato pulito una volta per giro; i test usano nomi unici. Lo script lancia solo sottocomandi `flutter` e `dart` consentiti: l'hook non vede ciò che uno script esegue. Alt. scartate: solo in FE-1, FE-4 e FE-5; prove automatiche anche dell'interfaccia (`integration_test`, apre una finestra) | Confermata (14/12/2026) | DFE-11, DFE-12, R-2 |
+| DFE-19 | Che cosa si predispone ora per l'app Android? | Non si crea la piattaforma Android. Le parti che dipendono da Windows stanno separate: file della postazione e nome del PC dietro un'interfaccia (P4), scelta del menu in un solo punto (P8). Da affrontare quando si farà l'app: disposizione per telefono, scala del testo combinata con quella di sistema (RNF-13), certificato interno (da verificare se va incluso nell'app). Alt.: non predisporre nulla e adattare allora | Confermata (14/12/2026) | 7.2, RNF-06 |
 
 ## Passi
 
@@ -146,7 +147,9 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Specifiche: 7.2, 7.5; D2-3, D2-13 del backend
 - Cosa: lettura di `config.json` (errore chiaro e in italiano se manca l'indirizzo in produzione
   o se è malformato), generazione e conservazione dell'UUID del dispositivo, nome del computer,
-  ultima scala del testo (DFE-8).
+  ultima scala del testo (DFE-8). L'accesso ai file della
+  postazione e al nome del PC passa da un'interfaccia, con la sola realizzazione per Windows
+  (DFE-19).
 - File: `lib/core/configurazione/`, `test/core/configurazione/`.
 - Fatto quando: test su file assente, malformato, indirizzo senza `/api/v1`, indirizzo `http://` non locale rifiutato, UUID generato una
   volta sola e riletto uguale; gli archivi si provano su una cartella temporanea, mai su
@@ -213,7 +216,9 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Cosa: `MaterialApp.router`, tema (DFE-17), `NavigationRail` con le voci dal ruolo, pagina di
   LIVELLO_3 senza funzioni; `TextScaler` impostato con `MediaQuery` alla radice, livelli 85–150 %,
   Ctrl +, Ctrl −, Ctrl 0 e selettore; il valore della postazione prevale su quello del login
-  (DFE-14); tastiera di base: Tab tra i campi, Invio per accedere (DFE-1).
+  (DFE-14); tastiera di base: Tab tra i campi, Invio per accedere (DFE-1). La scelta del menu sta in un solo
+  punto, così sugli schermi stretti potrà cambiare forma (DFE-19); la versione per telefono non si
+  realizza ora.
 - File: `lib/core/tema/`, `lib/core/scala/`, `lib/app.dart`, `test/`.
 - Fatto quando: test sulle voci di menu per ciascun ruolo; ogni schermata presente a 150 % senza
   overflow (DFE-11); la scala si ricorda dopo il riavvio; il login si fa da tastiera con Tab e Invio
@@ -274,3 +279,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 14/12/2026 | — | Creato `CLAUDE.md` del client (anticipato da P3). README dei piani: comandi allineati al `CLAUDE.md` globale, quattro voci per le decisioni da confermare, riporto nel registro D-nn. Allineati ai nuovi comandi la premessa delle Decisioni, DFE-12 (nuova alternativa, ancora Proposta), P2, P3 e P11. Nessun codice | `docs: aggiunge le istruzioni di progetto e allinea i piani ai comandi consentiti` |
 | 14/12/2026 | P1 | Confermate DFE-1 … DFE-17; branch `feature/fase_1`. Riportate le novità del README del backend. DFE-18 (prove di integrazione) in proposta. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di avvio di FE-1 e propone le prove di integrazione` |
 | 14/12/2026 | P1 | Confermata DFE-18 (prove automatiche) e riportata la deroga di DFE-14 come D-474; un solo account Windows per PC (DFE-8); `master` e `develop` esistono (DFE-13). Aggiunti P7-bis e R-2. Il ruolo del backend non può creare database: `fratres_fe_test` lo crea l'utente una volta. Nessun codice | `docs(piani): conferma le decisioni di FE-1 e pianifica le prove di integrazione automatiche` |
+| 14/12/2026 | P1 | Confermata DFE-19 (predisposizione per Android): aggiornati P4 e P8. Nessun codice | `docs(piani): aggiunge la predisposizione per Android ai passi della fase 1` |
