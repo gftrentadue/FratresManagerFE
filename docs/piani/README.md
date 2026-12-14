@@ -34,18 +34,31 @@ Conclusa.
 
 ## Come si lavora con un piano
 
-### Vincolo di questo ambiente: Claude non esegue `flutter`, `dart` né `git`
-Per istruzione globale dell'utente, Claude **scrive e modifica i file** ma non lancia mai comandi
-`flutter`, `dart` o `git` (nemmeno `flutter pub get`, `dart format`, `dart run build_runner`).
+### Chi esegue cosa: comandi consentiti e vietati
+La fonte è il `CLAUDE.md` globale dell'utente (`%USERPROFILE%\.claude\CLAUDE.md`), applicato anche
+da `settings.json` e da un hook; se cambia, vale quello e si allinea questa tabella. In questo
+repository:
+
+| Comandi | Chi li esegue |
+|---|---|
+| `flutter create`, `flutter pub get/add/remove/outdated`, `flutter analyze`, `flutter test`, `flutter build`, `flutter doctor`, `flutter --version` | Claude (strumenti Bash e PowerShell) |
+| `dart format`, `dart analyze`, `dart fix` | Claude (strumenti Bash e PowerShell) |
+| Ogni altro comando `flutter` o `dart`, compresi `flutter run` e `dart run` | L'utente |
+| `git` (commit, branch, merge, push e ogni altro) | L'utente |
+
+Se un comando viene rifiutato, Claude non ritenta con varianti e non propone modi per aggirare il
+blocco.
+
 Ne seguono tre regole:
-1. **Li esegue l'utente**: creazione del progetto, `flutter pub get`, `flutter analyze`,
-   `flutter test`, `flutter run`, i commit. Claude scrive nel piano il comando esatto e l'utente
-   riporta l'esito (anche solo incollando l'errore).
-2. **Ogni «Fatto quando» è un controllo che l'utente può eseguire e riportare** (il
-   `scripts\verifica.ps1` del client, `flutter test`, una prova a mano descritta passo per passo).
-   Un passo non è «Fatto» finché l'utente non ha riportato l'esito.
+1. **Claude verifica da sé ciò che può**: lancia analisi, formattazione, test e compilazione e ne
+   riporta l'esito. Quando serve un comando riservato all'utente, scrive il comando esatto e
+   l'utente riporta l'esito (anche solo incollando l'errore).
+2. **Ogni «Fatto quando» è un controllo ripetibile**: la verifica del client
+   (`scripts\verifica.ps1`, che usa solo comandi consentiti) la esegue Claude; le prove a mano con
+   `flutter run`, descritte passo per passo, le esegue l'utente. Un passo che richiede una prova a
+   mano non è «Fatto» finché l'utente non ne ha riportato l'esito.
 3. **Niente generazione di codice** (`build_runner`, `freezed`, `json_serializable`, generatori
-   OpenAPI): non si può lanciare, quindi i modelli si scrivono a mano.
+   OpenAPI): richiede `dart run` o strumenti non consentiti, quindi i modelli si scrivono a mano.
 
 ### All'inizio di ogni chat
 1. Aprire il piano della fase «In corso» o «In preparazione» (tabella sopra).
@@ -58,13 +71,22 @@ Ne seguono tre regole:
 - Una scelta che non è nelle Specifiche va nella tabella **Decisioni** come «Proposta» e si
   chiede all'utente; il codice che ne dipende aspetta la risposta. Le decisioni del client si
   chiamano DFE-nn.
+- Quando si chiede di confermare una o più Proposte, in chat si spiega **ogni** decisione, anche
+  quelle che sembrano ovvie, già nel primo messaggio che le presenta, con quattro voci:
+  **cosa tratta**; **come impatta sul gestionale** (con esempi di cosa vede l'operatore);
+  **da cosa nasce** (decisione, sezione delle Specifiche o problema); **cosa si propone**, con le
+  alternative. Non bastano il rimando alla tabella, un riepilogo per titoli o la domanda «quali
+  vuoi cambiare?».
+- Una decisione confermata che cambia le Specifiche si riporta nel registro D-nn (appendice A),
+  come suggerimento nel documento.
 - Se il client scopre che il contratto dell'API è incompleto o scomodo, non lo aggira: lo annota
   in **Richieste al backend** nel piano della fase e lo propone all'utente, che decide se e dove
   portarlo nel piano del backend. Nessun file del backend si modifica da qui.
 - Se emerge lavoro non previsto, si aggiunge un passo al piano invece di allargare quello corrente.
 
 ### Alla fine di un passo (o prima di chiudere una chat lunga)
-1. L'utente esegue il controllo del passo (di norma `.\scripts\verifica.ps1`) e ne riporta l'esito.
+1. Claude esegue il controllo del passo (di norma `.\scripts\verifica.ps1`) e ne riporta l'esito;
+   se il passo prevede una prova a mano, la esegue l'utente e ne riporta l'esito.
 2. Si aggiornano nel piano: stato del passo, **Note per riprendere** (se non è finito),
    **Stato attuale**, una riga nel **Diario**.
 3. Claude propone il messaggio di commit (italiano, Conventional Commits, senza altro testo); il
@@ -113,7 +135,7 @@ sezioni del README>
 - Specifiche: <sezioni>
 - Cosa: <attività>
 - File: <file o cartelle>
-- Fatto quando: <controllo che l'utente può eseguire e riportare>
+- Fatto quando: <verifica eseguita da Claude e, se serve, prova a mano dell'utente>
 - Note per riprendere: —
 
 ## Richieste al backend

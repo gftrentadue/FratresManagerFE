@@ -11,6 +11,9 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
   codice, nessun progetto Flutter ancora creato; il repository contiene solo `.git`).
 - Prossima azione: l'utente legge il piano e risponde alle Proposte DFE-1 … DFE-17; poi crea il
   progetto con il comando di P2 e lo committa.
+- Da allineare (14/12/2026): è cambiato chi può eseguire i comandi (README dei piani, «Chi
+  esegue cosa»). La premessa della tabella Decisioni, DFE-12, P2 e P3 descrivono ancora il
+  vincolo precedente.
 - In attesa dell'utente: approvazione del piano. Punti da guardare per primi: **DFE-7** (il token
   resta tra un riavvio e l'altro?), **DFE-14** (la scala del testo scelta dall'utente non ha
   un indirizzo che la salvi fino alla fase 7 del backend: vedi Richieste al backend), **DFE-2**
@@ -125,10 +128,9 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `flutte
 - Stato: Da fare
 - Specifiche: —
 - Cosa: pacchetti di DFE-3 … DFE-5, DFE-15 e `flutter_lints` in `pubspec.yaml` (l'utente lancia
-  `flutter pub get`); `analysis_options.yaml` (DFE-12); `scripts\verifica.ps1`; `CLAUDE.md` del
-  client con le stesse regole di lavoro del backend, il vincolo su `flutter`/`dart`/`git`, i
-  rimandi alle Specifiche e al README del backend, la regola dei dati sintetici; struttura di
-  cartelle di DFE-9 con un file per cartella.
+  `flutter pub get`); `analysis_options.yaml` (DFE-12); `scripts\verifica.ps1`; completamento del
+  `CLAUDE.md` del client (creato il 14/12/2026 con le regole di lavoro) con la struttura e i
+  comandi del progetto; struttura di cartelle di DFE-9 con un file per cartella.
 - File: `pubspec.yaml`, `analysis_options.yaml`, `scripts/verifica.ps1`, `CLAUDE.md`, `lib/`.
 - Fatto quando: l'utente riporta che `.\scripts\verifica.ps1` passa sul progetto ancora vuoto.
 - Note per riprendere: —
@@ -247,3 +249,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | Data | Passo | Esito | Commit proposto |
 |---|---|---|---|
 | 04/12/2026 | — | Piano scritto: metodo adattato al vincolo «Claude non lancia flutter/dart/git», fasi del client agganciate al contratto del backend, FE-1 con DFE-1 … DFE-17 in proposta e passi P1 … P11. Nessun progetto Flutter, nessun codice. Verifica non eseguita (solo documentazione) | `docs(piani): aggiunge il piano di avvio del client Flutter` |
+| 14/12/2026 | — | Creato `CLAUDE.md` del client (anticipato da P3). README dei piani: comandi allineati al `CLAUDE.md` globale, quattro voci per le decisioni da confermare, riporto nel registro D-nn. Restano da allineare DFE-12, P2, P3 e la premessa delle Decisioni. Nessun codice | `docs: aggiunge le istruzioni di progetto e allinea i piani ai comandi consentiti` |
