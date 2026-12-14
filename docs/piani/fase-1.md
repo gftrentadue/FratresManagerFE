@@ -8,12 +8,10 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 
 ## Stato attuale
 - Passo corrente: P1 – Decisioni di avvio (**In preparazione**: piano scritto il 04/12/2026, nessun
-  codice, nessun progetto Flutter ancora creato; il repository contiene solo `.git`).
-- Prossima azione: l'utente legge il piano e risponde alle Proposte DFE-1 … DFE-17; poi crea il
-  progetto con il comando di P2 e lo committa.
-- Da allineare (14/12/2026): è cambiato chi può eseguire i comandi (README dei piani, «Chi
-  esegue cosa»). La premessa della tabella Decisioni, DFE-12, P2 e P3 descrivono ancora il
-  vincolo precedente.
+  codice, nessun progetto Flutter ancora creato; il repository contiene solo `CLAUDE.md` e
+  `docs/`).
+- Prossima azione: l'utente legge il piano e risponde alle Proposte DFE-1 … DFE-17; poi, con il
+  suo via libera, Claude crea il progetto (P2) e l'utente lo prova e lo committa.
 - In attesa dell'utente: approvazione del piano. Punti da guardare per primi: **DFE-7** (il token
   resta tra un riavvio e l'altro?), **DFE-14** (la scala del testo scelta dall'utente non ha
   un indirizzo che la salvi fino alla fase 7 del backend: vedi Richieste al backend), **DFE-2**
@@ -74,8 +72,8 @@ Letti nel README e nel codice del backend il 04/12/2026; se il backend cambia, i
 
 ## Decisioni
 Scelte che le Specifiche non fissano; vanno confermate prima del codice che ne dipende. «Alt.» è
-l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `flutter`, `dart` né
-`build_runner` (README dei piani).
+l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart run` (quindi
+`build_runner`), `flutter run` né `git` (README dei piani, «Chi esegue cosa»).
 
 | # | Domanda | Proposta | Stato | Rif. |
 |---|---|---|---|---|
@@ -90,7 +88,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `flutte
 | DFE-9 | Struttura delle cartelle | Per funzione: `lib/core/` (configurazione, API, errori, tema, scala, connessione), `lib/features/<area>/` (accesso, utenze, dispositivi, registro) ognuna con `dati/` (repository), `dominio/` (modelli), `interfaccia/` (schermate); nomi in italiano come le Specifiche (`donatore`, `giornata`, `prenotazione`). Alt.: per livelli (`models/`, `services/`, `screens/`) | Proposta | convenzioni BE |
 | DFE-10 | Che cosa si predispone ora per il lavoro senza rete? | Solo due punti di appoggio: (a) ogni funzione legge e scrive tramite un'interfaccia `Repository` oggi realizzata dall'API; (b) tutte le scritture passano da un unico `ServizioScrittura` che crea `X-Operazione` e `ora_modifica`, e ripete la richiesta con lo **stesso** UUID dopo un errore di rete o un timeout, senza coda salvata. Nessun SQLite, nessun `GET /modifiche`. Alt.: niente predisposizione (più semplice, ma la fase FE-5 toccherebbe ogni schermata) | Proposta | 7.5, D2-4 |
 | DFE-11 | Come si prova il client? | `flutter test`: prove su modelli, livello API (con un server finto scritto a mano come adattatore di `dio`, senza pacchetti in più) e schermate (widget test). Prova della scala: ogni schermata si apre a 150 % (`TextScaler.linear(1.5)`, finestra 1280×720) e il test fallisce se c'è un overflow. In più una **prova a mano** per fase, contro il backend locale con i dati di sviluppo, scritta nel passo di chiusura. Alt.: `integration_test` automatico contro il backend (richiede database e API avviati dal test: oltre FE-1) | Proposta | RF-21, RNF-10 |
-| DFE-12 | Quale verifica completa? | `scripts\verifica.ps1` del client, scritto da Claude e lanciato dall'utente: `flutter pub get`, `dart format .` (riscrive i file e ne elenca i cambiati: Claude scrive il Dart a mano e non può lanciare il formattatore, quindi un controllo «già formattato» fallirebbe a quasi ogni passo; i file riformattati vanno nello stesso commit), `flutter analyze`, `flutter test`. Regole di analisi: `flutter_lints` più `strict-casts`, `strict-inference`, `strict-raw-types` | Proposta | CLAUDE.md BE |
+| DFE-12 | Quale verifica completa? | `scripts\verifica.ps1` del client, scritto ed eseguito da Claude (può lanciarlo anche l'utente): `flutter pub get`, `dart format .` (riscrive i file e ne elenca i cambiati, che vanno nello stesso commit), `flutter analyze`, `flutter test`. Regole di analisi: `flutter_lints` più `strict-casts`, `strict-inference`, `strict-raw-types`. Alt.: la verifica controlla soltanto la formattazione (`dart format --set-exit-if-changed .`, come `ruff format --check` del backend) e Claude formatta prima di lanciarla | Proposta | CLAUDE.md BE |
 | DFE-13 | Branch e primo commit | Come il backend: `master` (versioni rilasciate), `develop`, `feature/…`. Il repository è vuoto: l'utente fa il primo commit con questo piano su `master`, crea `develop` e da lì `feature/fase_fe_1`. Alt.: lavorare solo su `develop` finché non c'è una versione da rilasciare | Proposta | CLAUDE.md BE |
 | DFE-14 | Come si cambia la scala del testo? Le Specifiche (3, «Vincoli») vogliono la preferenza in `utente.scala_testo` e, prima del login, l'ultimo valore della postazione; il login la restituisce, ma nessun indirizzo la scrive perché RF-21 è assegnato alla fase 7 del backend (D3-1, D3-4) | In FE-1 la scala si legge dal login e si cambia in locale (Ctrl +, Ctrl −, Ctrl 0 e un selettore), salvando l'ultimo valore in `postazione.json`; il salvataggio in `utente.scala_testo` aspetta l'indirizzo che il backend ha in programma per la fase 7: **Richiesta al backend R-1**, la scelta dell'utente è se anticiparlo. Livelli 85, 100, 115, 130, 150 %. Alt.: rimandare tutta la scala a FE-6 | **In attesa dell'utente** | RF-21, 3, 5.7 |
 | DFE-15 | Lingua, date e numeri | Solo italiano (`flutter_localizations`, `intl`), date `gg/mm/aaaa` e ore a 24 ore nell'interfaccia; all'API date ISO 8601 con offset scritte da un formattatore proprio (vedi «Date»); fuso del PC | Proposta | 7.2 |
@@ -112,27 +110,28 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `flutte
 ### P2 – Creazione del progetto
 - Stato: Da fare
 - Specifiche: 7.2
-- Cosa: **lo esegue l'utente** nella cartella del repository (comando di DFE-2):
+- Cosa: dopo le conferme di P1 e il via libera dell'utente, Claude lancia il comando di DFE-2 da
+  una chat aperta nella cartella del repository:
   ```powershell
   flutter create --project-name fratres_manager --org it.fratres --platforms=windows .
   ```
-  Poi toglie il widget test di esempio e il codice dimostrativo di `lib/main.dart` (o lo chiede a
-  Claude) e fa il primo commit. Claude non scrive file di progetto prima di aver visto la struttura
-  generata (`pubspec.yaml`, `analysis_options.yaml`, `windows/`).
+  Poi toglie il widget test di esempio e il codice dimostrativo di `lib/main.dart`; gli altri
+  file di progetto si scrivono solo dopo aver letto la struttura generata (`pubspec.yaml`,
+  `analysis_options.yaml`, `windows/`). L'utente prova l'avvio e fa il commit.
 - File: tutto ciò che `flutter create` genera.
-- Fatto quando: l'utente riporta che `flutter run -d windows` apre la finestra di esempio e che
-  `flutter analyze` passa.
+- Fatto quando: `flutter analyze`, eseguito da Claude, passa e l'utente riporta che
+  `flutter run -d windows` apre la finestra dell'app.
 - Note per riprendere: —
 
 ### P3 – Pacchetti, regole, `CLAUDE.md` e script di verifica
 - Stato: Da fare
 - Specifiche: —
-- Cosa: pacchetti di DFE-3 … DFE-5, DFE-15 e `flutter_lints` in `pubspec.yaml` (l'utente lancia
-  `flutter pub get`); `analysis_options.yaml` (DFE-12); `scripts\verifica.ps1`; completamento del
+- Cosa: pacchetti di DFE-3 … DFE-5, DFE-15 e `flutter_lints` in `pubspec.yaml` (aggiunti con
+  `flutter pub add`); `analysis_options.yaml` (DFE-12); `scripts\verifica.ps1`; completamento del
   `CLAUDE.md` del client (creato il 14/12/2026 con le regole di lavoro) con la struttura e i
   comandi del progetto; struttura di cartelle di DFE-9 con un file per cartella.
 - File: `pubspec.yaml`, `analysis_options.yaml`, `scripts/verifica.ps1`, `CLAUDE.md`, `lib/`.
-- Fatto quando: l'utente riporta che `.\scripts\verifica.ps1` passa sul progetto ancora vuoto.
+- Fatto quando: `.\scripts\verifica.ps1`, eseguita da Claude, passa sul progetto ancora vuoto.
 - Note per riprendere: —
 
 ### P4 – Configurazione e dati della postazione
@@ -234,8 +233,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `flutte
   mano completa contro il backend locale (elenco dei passaggi nel README, uno per funzione e per
   ruolo), piano e tabella delle fasi allineati, **Richieste al backend** riportate all'utente.
 - File: `README.md`, `docs/piani/`.
-- Fatto quando: l'utente riporta `.\scripts\verifica.ps1` passata e la prova a mano completata;
-  merge in `develop` proposto.
+- Fatto quando: `.\scripts\verifica.ps1`, eseguita da Claude, passa e l'utente riporta la prova
+  a mano completata; merge in `develop` proposto.
 - Note per riprendere: —
 
 ## Richieste al backend
@@ -249,4 +248,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | Data | Passo | Esito | Commit proposto |
 |---|---|---|---|
 | 04/12/2026 | — | Piano scritto: metodo adattato al vincolo «Claude non lancia flutter/dart/git», fasi del client agganciate al contratto del backend, FE-1 con DFE-1 … DFE-17 in proposta e passi P1 … P11. Nessun progetto Flutter, nessun codice. Verifica non eseguita (solo documentazione) | `docs(piani): aggiunge il piano di avvio del client Flutter` |
-| 14/12/2026 | — | Creato `CLAUDE.md` del client (anticipato da P3). README dei piani: comandi allineati al `CLAUDE.md` globale, quattro voci per le decisioni da confermare, riporto nel registro D-nn. Restano da allineare DFE-12, P2, P3 e la premessa delle Decisioni. Nessun codice | `docs: aggiunge le istruzioni di progetto e allinea i piani ai comandi consentiti` |
+| 14/12/2026 | — | Creato `CLAUDE.md` del client (anticipato da P3). README dei piani: comandi allineati al `CLAUDE.md` globale, quattro voci per le decisioni da confermare, riporto nel registro D-nn. Allineati ai nuovi comandi la premessa delle Decisioni, DFE-12 (nuova alternativa, ancora Proposta), P2, P3 e P11. Nessun codice | `docs: aggiunge le istruzioni di progetto e allinea i piani ai comandi consentiti` |
