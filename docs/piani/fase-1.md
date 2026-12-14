@@ -7,11 +7,11 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P3 – Pacchetti, regole, `CLAUDE.md` e script di verifica (**Da fare**). P2
-  fatto il 14/12/2026: progetto creato, la finestra dell'app si apre.
-- Prossima azione: l'utente fa il commit di P2 e dà il via libera a P3; Claude parte dalle
-  Note per riprendere di P3.
-- In attesa dell'utente: commit di P2 e via libera per P3. Prima di P7-bis servono il database
+- Passo corrente: P4 – Configurazione e dati della postazione (**Da fare**). P3 fatto il
+  14/12/2026: pacchetti, regole, struttura e `scripts\verifica.ps1`, che passa.
+- Prossima azione: l'utente fa il commit di P3 e dà il via libera a P4; Claude parte dalle
+  Note per riprendere di P4.
+- In attesa dell'utente: commit di P3 e via libera per P4. Prima di P7-bis servono il database
   `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend.
 
 ## Obiettivo e confini
@@ -131,7 +131,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Note per riprendere: —
 
 ### P3 – Pacchetti, regole, `CLAUDE.md` e script di verifica
-- Stato: Da fare
+- Stato: Fatto (14/12/2026)
 - Specifiche: —
 - Cosa: pacchetti di DFE-3 … DFE-5, DFE-15 e `flutter_lints` in `pubspec.yaml` (aggiunti con
   `flutter pub add`); `analysis_options.yaml` (DFE-12); `scripts\verifica.ps1`; completamento del
@@ -165,7 +165,12 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Fatto quando: test su file assente, malformato, indirizzo senza `/api/v1`, indirizzo `http://` non locale rifiutato, UUID generato una
   volta sola e riletto uguale; gli archivi si provano su una cartella temporanea, mai su
   `%LOCALAPPDATA%` dell'utente.
-- Note per riprendere: —
+- Note per riprendere (da P3, 14/12/2026): per generare l'UUID nessuna decisione prevede un
+  pacchetto. `uuid` c'è già come dipendenza indiretta (di Riverpod): prima del codice proporre se
+  dichiararlo come dipendenza diretta o generare l'UUID con `Random.secure`.
+  `test/avvio_test.dart` chiama il vero `main()`: quando l'avvio leggerà la configurazione, il
+  test deve aprire il widget radice con una cartella temporanea o un archivio finto, per non
+  toccare `%LOCALAPPDATA%`.
 
 ### P5 – Livello API, errori e scritture
 - Stato: Da fare
@@ -181,7 +186,9 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   uscita, codice di primo accesso); errore con e senza dettagli; risposta con `avviso`; due
   invii dopo un timeout con lo stesso `X-Operazione`; UUID nuovo per un'operazione nuova; offset
   nella data (anche per un `DateTime` locale); 401; 503 e rete assente distinti.
-- Note per riprendere: —
+- Note per riprendere (da P3, 14/12/2026): Riverpod 3.5.0 riprova da sé i provider che
+  falliscono (fino a 10 volte, con attese crescenti). Quando si scrivono le letture va deciso se
+  disattivarlo (`retry` di `ProviderScope`), perché un errore dell'API non si ripeta di nascosto.
 
 ### P6 – Indicatore di connessione e blocco
 - Stato: Da fare
@@ -292,3 +299,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 14/12/2026 | P1 | Confermata DFE-18 (prove automatiche) e riportata la deroga di DFE-14 come D-474; un solo account Windows per PC (DFE-8); `master` e `develop` esistono (DFE-13). Aggiunti P7-bis e R-2. Il ruolo del backend non può creare database: `fratres_fe_test` lo crea l'utente una volta. Nessun codice | `docs(piani): conferma le decisioni di FE-1 e pianifica le prove di integrazione automatiche` |
 | 14/12/2026 | P1 | Confermata DFE-19 (predisposizione per Android): aggiornati P4 e P8. Nessun codice | `docs(piani): aggiunge la predisposizione per Android ai passi della fase 1` |
 | 14/12/2026 | P2 | Progetto creato con il comando di DFE-2 (Flutter 3.50.3), tolti test e codice dimostrativi; `dart format` e `flutter analyze` passano. Completato Visual Studio (C++ e Windows 10 SDK): `flutter doctor` pulito su Windows, `flutter build windows --debug` riesce e l'utente conferma che `flutter run -d windows` apre la finestra | `chore: crea il progetto Flutter del client per Windows` |
+| 14/12/2026 | P3 | Aggiunti `flutter_riverpod` 3.5.0, `go_router` 18.2.0, `dio` 5.11.1, `intl` 0.20.3 e `flutter_localizations` (`flutter_lints` 6 c'era già); controlli di tipo severi; cartelle di DFE-9 con un segnaposto ciascuna; test di avvio; `scripts\verifica.ps1`; `CLAUDE.md` completato. Verifica passata | `chore: aggiunge pacchetti, regole di analisi, struttura e script di verifica` |

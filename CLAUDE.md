@@ -33,8 +33,31 @@ Ogni fase del client ha un piano in `docs/piani/`; il metodo e l'elenco delle fa
 I comandi `flutter` e `dart` consentiti e vietati sono nel `CLAUDE.md` globale; chi esegue cosa in
 questo repository è in `docs/piani/README.md`. I comandi `git` li esegue sempre l'utente.
 
-Quando esiste `.\scripts\verifica.ps1` (passo P3 di FE-1): prima di dichiarare finito un lavoro,
-eseguirlo e riportare l'esito.
+Prima di dichiarare finito un lavoro, eseguire la verifica completa e riportare l'esito:
+
+```powershell
+.\scripts\verifica.ps1
+```
+
+Fa, in ordine, `flutter pub get`, `dart format .` (riscrive i file: quelli cambiati vanno nello
+stesso commit), `flutter analyze` (fallisce anche sulle sole segnalazioni informative) e
+`flutter test`.
+
+- L'app la avvia l'utente con `flutter run -d windows`.
+- Un pacchetto si aggiunge con `flutter pub add`, solo se previsto da una decisione confermata.
+
+## Struttura del codice (DFE-9)
+- `lib/core/`: parti comuni, in `configurazione/`, `api/`, `errori/`, `tema/`, `scala/` e
+  `connessione/`.
+- `lib/features/<area>/` (`accesso`, `utenze`, `dispositivi`, `registro`): `dati/` (repository),
+  `dominio/` (modelli), `interfaccia/` (schermate).
+- `test/`: stessa struttura di `lib/`.
+
+I file segnaposto con il solo commento e `library;` si cancellano quando nella cartella arriva il
+primo file vero.
+
+I widget Material si importano da `package:material_ui/material_ui.dart`, non da
+`package:flutter/material.dart`.
 
 ## Dati
 Nel repository, nei test e negli esempi solo dati sintetici. Il client non contiene mai dati di
