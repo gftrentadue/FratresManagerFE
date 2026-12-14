@@ -1,3 +1,8 @@
+/// Prove di `AmbienteWindows`: confrontano percorsi con la `\`, quindi hanno
+/// senso solo su Windows.
+@TestOn('windows')
+library;
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
