@@ -7,11 +7,11 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P4 – Configurazione e dati della postazione (**Da fare**). P3 fatto il
-  14/12/2026: pacchetti, regole, struttura e `scripts\verifica.ps1`, che passa.
-- Prossima azione: l'utente fa il commit di P3 e dà il via libera a P4; Claude parte dalle
-  Note per riprendere di P4.
-- In attesa dell'utente: commit di P3 e via libera per P4. Prima di P7-bis servono il database
+- Passo corrente: P5 – Livello API, errori e scritture (**Da fare**). P4 fatto il 14/12/2026:
+  configurazione e dati della postazione in `lib/core/configurazione/`; la verifica passa.
+- Prossima azione: l'utente fa il commit di P4 e dà il via libera a P5; Claude parte dalle
+  Note per riprendere di P5.
+- In attesa dell'utente: commit di P4 e via libera per P5. Prima di P7-bis servono il database
   `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend.
 
 ## Obiettivo e confini
@@ -101,6 +101,11 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-17 | Tema, componenti e che cosa vede LIVELLO_3 | Material 3 con tema denso da desktop, `NavigationRail` laterale, voci di menu dal ruolo (L1/AMM: utenze, registro; AMM: dispositivi), nessuna libreria di componenti in più. L3 vede dopo l'accesso una pagina «Nessuna funzione disponibile in questa versione» finché non c'è FE-3. Alt.: `fluent_ui` (aspetto Windows, ma non riusabile su Android) | Confermata (14/12/2026) | 7.7, RNF-06 |
 | DFE-18 | Quando e come si provano insieme client e backend? | Prove di integrazione **automatiche** in Dart, senza interfaccia, contro il backend vero (cartella `test_integrazione/`, fuori da `verifica.ps1`): `scripts\integrazione.ps1` avvia il backend di prova (comando di R-2), aspetta `GET /stato` sulla porta di prova, lancia `flutter test test_integrazione` e ferma il server. Struttura costruita in FE-1 (P7-bis), casi aggiunti a ogni fase, giro completo alla fine di **ogni** fase. Database dedicato `fratres_fe_test` (lo crea l'utente una volta), solo dati sintetici, riportato pulito una volta per giro; i test usano nomi unici. Lo script lancia solo sottocomandi `flutter` e `dart` consentiti: l'hook non vede ciò che uno script esegue. Alt. scartate: solo in FE-1, FE-4 e FE-5; prove automatiche anche dell'interfaccia (`integration_test`, apre una finestra) | Confermata (14/12/2026) | DFE-11, DFE-12, R-2 |
 | DFE-19 | Che cosa si predispone ora per l'app Android? | Non si crea la piattaforma Android. Le parti che dipendono da Windows stanno separate: file della postazione e nome del PC dietro un'interfaccia (P4), scelta del menu in un solo punto (P8). Da affrontare quando si farà l'app: disposizione per telefono, scala del testo combinata con quella di sistema (RNF-13), certificato interno (da verificare se va incluso nell'app). Alt.: non predisporre nulla e adattare allora | Confermata (14/12/2026) | 7.2, RNF-06 |
+| DFE-20 | Come si genera l'UUID (dispositivo in P4, `X-Operazione` in P5)? | `flutter pub add uuid`, versione 4: il pacchetto è già scaricato come dipendenza indiretta, ma importarlo senza dichiararlo farebbe fallire `flutter analyze`. Alt.: funzione scritta a mano con `Random.secure` | Confermata (14/12/2026) | 7.5, D2-3 |
+| DFE-21 | Come distingue l'app sviluppo e produzione quando manca l'indirizzo (DFE-8)? | Indirizzo predefinito solo nelle compilazioni di debug (`kDebugMode`); in release e profile `config.json` mancante è un errore. Un file presente ma malformato, illeggibile o senza indirizzo è un errore in ogni modalità. Alt.: variabile `--dart-define` da impostare alla compilazione per l'installazione (se la si dimentica, il PC cerca il Server su sé stesso) | Confermata (14/12/2026) | DFE-8, D-309 |
+| DFE-22 | Che forma ha `config.json` e quali indirizzi si accettano? | `{"indirizzo_api": "…/api/v1"}`; l'indirizzo deve finire con `/api/v1` (una `/` finale si toglie), altrimenti errore con il valore atteso; `http://` solo verso `localhost`, `127.0.0.1` e `[::1]`, `https://` verso qualsiasi host; chiavi in più ignorate. Alt.: aggiungere da sé `/api/v1` quando manca; escludere `[::1]`, come è scritto DFE-8 | Confermata (14/12/2026) | DFE-8, RNF-07 |
+| DFE-23 | Che cosa succede se `postazione.json` è danneggiato? | Errore chiaro con il percorso del file, che l'app non riscrive: l'UUID si genera solo se il file manca. Una scala fuori dai livelli vale 100 senza errore; il file si scrive in un temporaneo poi rinominato. Alt.: rigenerare da sé (l'app parte, ma il PC diventa sconosciuto al Server e perde il segno «sede») | Confermata (14/12/2026) | D2-3, D2-12 |
+| DFE-24 | Da dove viene il nome del computer e quando si aggiorna? | `Platform.localHostname`, riletto a ogni avvio e riscritto in `postazione.json` se è cambiato. Alt.: variabile `%COMPUTERNAME%`; salvarlo solo al primo avvio (un PC rinominato conserverebbe il nome vecchio) | Confermata (14/12/2026) | DFE-8, D2-13 |
 
 ## Passi
 
@@ -154,7 +159,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     C++» e il Windows 10 SDK; VS Code resta l'editor.
 
 ### P4 – Configurazione e dati della postazione
-- Stato: Da fare
+- Stato: Fatto (14/12/2026)
 - Specifiche: 7.2, 7.5; D2-3, D2-13 del backend
 - Cosa: lettura di `config.json` (errore chiaro e in italiano se manca l'indirizzo in produzione
   o se è malformato), generazione e conservazione dell'UUID del dispositivo, nome del computer,
@@ -189,6 +194,12 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Note per riprendere (da P3, 14/12/2026): Riverpod 3.5.0 riprova da sé i provider che
   falliscono (fino a 10 volte, con attese crescenti). Quando si scrivono le letture va deciso se
   disattivarlo (`retry` di `ProviderScope`), perché un errore dell'API non si ripeta di nascosto.
+  Da P4 (14/12/2026): **nessun passo collega ancora la configurazione all'avvio**. `main.dart` deve
+  chiamare `AmbienteWindows.daSistema()`, `leggiConfigurazione` e `ArchivioPostazione.carica()`
+  e mostrare a schermo il messaggio di `ErroreConfigurazione`; `test/avvio_test.dart`, che chiama
+  il vero `main()`, non deve toccare `%LOCALAPPDATA%`. Serve prima della prova a mano di P7
+  (P8, che ha `lib/app.dart`, viene dopo): proporre all'utente in quale passo farlo, o se
+  aggiungerne uno.
 
 ### P6 – Indicatore di connessione e blocco
 - Stato: Da fare
@@ -214,7 +225,9 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   errore; dopo l'uscita nessuna schermata protetta è raggiungibile; **prova a mano** contro il
   backend locale con un'utenza sintetica creata dal comando di amministrazione (l'utente
   descrive l'esito).
-- Note per riprendere: —
+- Note per riprendere (da P4, 14/12/2026): al login si invia `Postazione.nomeComputer` come
+  `nome_dispositivo` (al massimo 100 caratteri per il backend). La prova a mano richiede che
+  l'avvio legga già la configurazione (vedi le note di P5).
 
 ### P7-bis – Prove di integrazione col backend
 - Stato: Da fare
@@ -241,7 +254,10 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Fatto quando: test sulle voci di menu per ciascun ruolo; ogni schermata presente a 150 % senza
   overflow (DFE-11); la scala si ricorda dopo il riavvio; il login si fa da tastiera con Tab e Invio
   (prova a mano).
-- Note per riprendere: —
+- Note per riprendere (da P4, 14/12/2026): `Postazione.scalaScelta` è `null` finché nessuno
+  sceglie una scala su quel PC, o se nel file c'è un valore non valido (`scalaTesto` vale allora
+  100, DFE-23). Da proporre prima del codice: se in quel caso valga la scala ricevuta al login
+  (DFE-14 dice solo che il valore della postazione prevale).
 
 ### P9 – Utenze
 - Stato: Da fare
@@ -300,3 +316,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 14/12/2026 | P1 | Confermata DFE-19 (predisposizione per Android): aggiornati P4 e P8. Nessun codice | `docs(piani): aggiunge la predisposizione per Android ai passi della fase 1` |
 | 14/12/2026 | P2 | Progetto creato con il comando di DFE-2 (Flutter 3.50.3), tolti test e codice dimostrativi; `dart format` e `flutter analyze` passano. Completato Visual Studio (C++ e Windows 10 SDK): `flutter doctor` pulito su Windows, `flutter build windows --debug` riesce e l'utente conferma che `flutter run -d windows` apre la finestra | `chore: crea il progetto Flutter del client per Windows` |
 | 14/12/2026 | P3 | Aggiunti `flutter_riverpod` 3.5.0, `go_router` 18.2.0, `dio` 5.11.1, `intl` 0.20.3 e `flutter_localizations` (`flutter_lints` 6 c'era già); controlli di tipo severi; cartelle di DFE-9 con un segnaposto ciascuna; test di avvio; `scripts\verifica.ps1`; `CLAUDE.md` completato; tolto `cupertino_icons` (non usato). Verifica passata | `chore: aggiunge pacchetti, regole di analisi, struttura e script di verifica` |
+| 14/12/2026 | P4 | Confermate DFE-20 … DFE-24. `config.json` e `postazione.json` letti e scritti tramite `AmbientePostazione` (Windows); aggiunto `uuid`. Verifica passata (51 test); nessuna prova a mano, l'app in esecuzione non cambia | `feat(configurazione): aggiunge configurazione e dati della postazione` |
