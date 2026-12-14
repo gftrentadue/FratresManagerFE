@@ -1,27 +1,24 @@
 # Fase FE-1 – Fondamenta, accesso, utenze, dispositivi, registro
 
-Branch: `feature/fase_fe_1` (da `develop`) · Specifiche: 3 (Vincoli), 7.2, 7.3, 7.5 (online;
+Branch: `feature/fase_1` (da `develop`) · Specifiche: 3 (Vincoli), 7.2, 7.3, 7.5 (online;
 solo predisposizione per il lavoro senza rete), 7.7, 7.8 · Requisiti: RF-20, RF-21 (scala del
-testo), RNF-07, RNF-15, RNF-10 (la parte di giornata è in FE-4) ·
+testo), RNF-07, RNF-15, RNF-10 (italiano; l'uso rapido da tastiera è in seguito) ·
 Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «Scritture», «Registro»,
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P1 – Decisioni di avvio (**In preparazione**: piano scritto il 04/12/2026, nessun
-  codice, nessun progetto Flutter ancora creato; il repository contiene solo `CLAUDE.md` e
-  `docs/`).
-- Prossima azione: l'utente legge il piano e risponde alle Proposte DFE-1 … DFE-17; poi, con il
-  suo via libera, Claude crea il progetto (P2) e l'utente lo prova e lo committa.
-- In attesa dell'utente: approvazione del piano. Punti da guardare per primi: **DFE-7** (il token
-  resta tra un riavvio e l'altro?), **DFE-14** (la scala del testo scelta dall'utente non ha
-  un indirizzo che la salvi fino alla fase 7 del backend: vedi Richieste al backend), **DFE-2**
-  (nome e organizzazione del pacchetto, che non si cambiano più) e **DFE-8** (i PC della sede
-  hanno più account Windows?).
+- Passo corrente: P2 – Creazione del progetto (**Da fare**). DFE-1 … DFE-18 confermate il
+  14/12/2026. Nessun codice, nessun progetto Flutter ancora creato; il repository contiene solo
+  `CLAUDE.md` e `docs/`.
+- Prossima azione: l'utente dà il via libera alla creazione del progetto; Claude lancia il comando
+  di P2 sul branch `feature/fase_1`.
+- In attesa dell'utente: il via libera per P2. Prima di P7-bis servono il database
+  `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend.
 
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
 mostra sempre se è collegato al Server e, se non lo è, non lascia lavorare; permette login, primo
-accesso e uscita; applica la scala del testo (85–150 %) e l'uso da tastiera; mostra le funzioni
+accesso e uscita; applica la scala del testo (85–150 %) e ha l'uso di base della tastiera; mostra le funzioni
 permesse al ruolo; offre a LIVELLO_1 e AMMINISTRATORE_SISTEMA la gestione delle utenze e la
 consultazione del registro, e all'AMMINISTRATORE_SISTEMA la gestione dei dispositivi. Ha già lo
 strato di accesso ai dati e di scrittura su cui poggeranno le fasi successive, senza
@@ -42,17 +39,19 @@ Fuori da questa fase:
 | Cosa | Fase | Perché |
 |---|---|---|
 | Anagrafica, ricerca, scheda | FE-2 | Il contratto c'è (backend fase 3), ma è un blocco a sé |
-| Calendario, prenotazioni, contatti, elenco, avvisi | FE-3 | Aspetta P14 del backend (codici d'errore della fase 4 non ancora nel README) |
-| Giornata in tempo reale (WebSocket/SSE) | FE-4 | Il canale non esiste ancora |
+| Calendario, prenotazioni, contatti, elenco, avvisi | FE-3 | È un blocco a sé; al 14/12/2026 il contratto è nel README del backend |
+| Giornata in tempo reale (SSE) | FE-4 | È un blocco a sé; il canale ora esiste (README «Coda e tempo reale») |
 | Copia locale SQLite, coda delle operazioni, `GET /modifiche`, calcolo di idoneità in Dart | FE-5 | 7.5 «in seguito»; il client online legge `idoneo_oggi` e `ferma_oggi` dall'API |
 | Chiavi UUID generate dalla postazione (5.1) | FE-5 | Oggi l'API assegna `id` e matricola (il corpo di `POST /donatori` non accetta `id`) |
 | App Android, accesso da fuori sede, RF-27, HTTPS con certificato interno | In seguito | Requisiti e Specifiche |
 
 ## Punti del contratto da tenere presenti
-Letti nel README e nel codice del backend il 04/12/2026; se il backend cambia, il README vince.
+Letti nel README e nel codice del backend il 04/12/2026 e ricontrollati nel README il 14/12/2026;
+se il backend cambia, il README vince.
 - **Intestazioni.** `X-Dispositivo` (UUID dell'installazione, uguale a quello del login) in ogni
   richiesta; `Authorization: Bearer <token>` dopo il login; `X-Operazione` (UUID nuovo) in ogni
-  scrittura **tranne** login, primo accesso, uscita e richiesta del codice di primo accesso.
+  scrittura **tranne** login, primo accesso, uscita, richiesta del codice di primo accesso e
+  battito dei PC di sede (FE-5).
 - **Scritture.** Corpo con `ora_modifica` (con fuso) e, per le modifiche, `versione`; campi non
   previsti rifiutati (422). Risposta `{id, versione}`, a volte con `avviso` (riuscita, da mostrare
   come informazione). Dopo un errore di rete si rinvia con lo **stesso** `X-Operazione`.
@@ -69,6 +68,13 @@ Letti nel README e nel codice del backend il 04/12/2026; se il backend cambia, i
   Vedi DFE-14 e Richieste al backend.
 - **Ruoli.** L1, L2, L3 e AMMINISTRATORE_SISTEMA dal campo `utente.ruolo`; l'AMM può tutto ciò che
   può L1, e le utenze AMM sono riservate all'AMM (D2-27).
+- **Lavoro in sospeso.** Disattivazione, reimpostazione della password, revoca di un PC e
+  `sede: false` possono rispondere 409 `LAVORO_IN_SOSPESO` (dettagli `dispositivo`, `operazioni`,
+  `silenzioso`): si chiede conferma e si ripete con `conferma_lavoro_in_sospeso: true` e lo
+  **stesso** `X-Operazione`.
+- **Lavoro senza rete (FE-5).** Il login restituisce anche `pc_di_sede` e `credenziale_offline`,
+  l'uscita accetta `mantieni_sessione` (DFE-7: in FE-1 non si usano). Alcuni indirizzi rispondono
+  403 `DISPOSITIVO_NON_DI_SEDE`.
 
 ## Decisioni
 Scelte che le Specifiche non fissano; vanno confermate prima del codice che ne dipende. «Alt.» è
@@ -77,28 +83,29 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 
 | # | Domanda | Proposta | Stato | Rif. |
 |---|---|---|---|---|
-| DFE-1 | Che cosa c'è in FE-1 e che cosa no? | Come nella tabella «Fuori da questa fase»: Windows desktop, solo online, con le predisposizioni di DFE-10. Alt.: includere subito la piattaforma Android nel progetto (costa poco ora, ma il client non si prova su Android prima di RNF-06) | Proposta | 3, 7.5, RNF-06 |
-| DFE-2 | Nome del progetto Flutter e organizzazione | `flutter create --project-name fratres_manager --org it.fratres --platforms=windows .` (nome del pacchetto Dart e identificativo dell'app non si cambiano senza fatica). Alt.: `fratres_manager_fe`, altra `--org` (l'utente indica il dominio che preferisce) | Proposta | — |
-| DFE-3 | Gestione dello stato | `flutter_riverpod` (senza il generatore `riverpod_generator`), provider scritti a mano. Alt.: `bloc`, `provider` | Proposta | — |
-| DFE-4 | Navigazione | `go_router`, con `redirect` per login e ruolo. Alt.: `Navigator` a mano, `auto_route` (richiede generazione) | Proposta | 7.7 |
-| DFE-5 | Client HTTP | `dio`, con intercettori per intestazioni ed errori, in un livello sottile scritto a mano. Alt.: pacchetto `http`; client generato dal documento OpenAPI di `/api/v1/docs` (scartato: richiede un generatore che Claude non può lanciare, e rende i tipi opachi) | Proposta | 7.2 |
-| DFE-6 | Modelli e serializzazione | Classi Dart 3 immutabili scritte a mano con `fromJson`/`toJson`; nessun `freezed`, `json_serializable`, `build_runner`. Alt.: `freezed` (meno codice, ma ogni modifica ai modelli richiede che l'utente lanci `dart run build_runner`) | Proposta | vincolo |
-| DFE-7 | Il token resta tra un riavvio e l'altro? Il token non scade e dà accesso a dati sanitari; le postazioni di sede sono condivise tra volontari; le Specifiche escludono il blocco per inattività (RNF-15), non dicono nulla sul riavvio | **Token solo in memoria**: a ogni avvio dell'app si rifà il login. Niente archivio protetto, una dipendenza in meno. Alt.: token in `flutter_secure_storage` (Credential Manager di Windows), l'app si riapre già collegata | **In attesa dell'utente** | RNF-15, 7.8 |
-| DFE-8 | Configurazione e dati della postazione | Due file JSON in `%LOCALAPPDATA%\FratresManager\` (per utente di Windows ma **non** nel profilo che si sposta con l'utente da un PC all'altro): `config.json` (indirizzo dell'API; in sviluppo se manca vale `http://127.0.0.1:8000/api/v1`; lo scrive chi installa) e `postazione.json` (UUID del dispositivo generato al primo avvio e conservato, ultima scala del testo, nome del computer). L'UUID identifica il **PC**, che l'amministratore registra come «sede» e può revocare (D2-3, D2-12): un profilo itinerante lo porterebbe su un'altra macchina. Domanda per l'utente: se i PC della sede hanno più account Windows, lo stesso PC comparirebbe con più UUID (uno per account) e andrebbe registrato più volte; in quel caso si usa `%PROGRAMDATA%\FratresManager\` (valido per tutto il PC, ma il secondo account non può modificare il file scritto dal primo, quindi l'ultima scala del testo andrebbe in un terzo file per utente). Alt.: file accanto all'eseguibile; `--dart-define` (richiede una compilazione per installazione, contro «file di configurazione» di 7.2) | Proposta | 7.2, D-309, D2-3 |
-| DFE-9 | Struttura delle cartelle | Per funzione: `lib/core/` (configurazione, API, errori, tema, scala, connessione), `lib/features/<area>/` (accesso, utenze, dispositivi, registro) ognuna con `dati/` (repository), `dominio/` (modelli), `interfaccia/` (schermate); nomi in italiano come le Specifiche (`donatore`, `giornata`, `prenotazione`). Alt.: per livelli (`models/`, `services/`, `screens/`) | Proposta | convenzioni BE |
-| DFE-10 | Che cosa si predispone ora per il lavoro senza rete? | Solo due punti di appoggio: (a) ogni funzione legge e scrive tramite un'interfaccia `Repository` oggi realizzata dall'API; (b) tutte le scritture passano da un unico `ServizioScrittura` che crea `X-Operazione` e `ora_modifica`, e ripete la richiesta con lo **stesso** UUID dopo un errore di rete o un timeout, senza coda salvata. Nessun SQLite, nessun `GET /modifiche`. Alt.: niente predisposizione (più semplice, ma la fase FE-5 toccherebbe ogni schermata) | Proposta | 7.5, D2-4 |
-| DFE-11 | Come si prova il client? | `flutter test`: prove su modelli, livello API (con un server finto scritto a mano come adattatore di `dio`, senza pacchetti in più) e schermate (widget test). Prova della scala: ogni schermata si apre a 150 % (`TextScaler.linear(1.5)`, finestra 1280×720) e il test fallisce se c'è un overflow. In più una **prova a mano** per fase, contro il backend locale con i dati di sviluppo, scritta nel passo di chiusura. Alt.: `integration_test` automatico contro il backend (richiede database e API avviati dal test: oltre FE-1) | Proposta | RF-21, RNF-10 |
-| DFE-12 | Quale verifica completa? | `scripts\verifica.ps1` del client, scritto ed eseguito da Claude (può lanciarlo anche l'utente): `flutter pub get`, `dart format .` (riscrive i file e ne elenca i cambiati, che vanno nello stesso commit), `flutter analyze`, `flutter test`. Regole di analisi: `flutter_lints` più `strict-casts`, `strict-inference`, `strict-raw-types`. Alt.: la verifica controlla soltanto la formattazione (`dart format --set-exit-if-changed .`, come `ruff format --check` del backend) e Claude formatta prima di lanciarla | Proposta | CLAUDE.md BE |
-| DFE-13 | Branch e primo commit | Come il backend: `master` (versioni rilasciate), `develop`, `feature/…`. Il repository è vuoto: l'utente fa il primo commit con questo piano su `master`, crea `develop` e da lì `feature/fase_fe_1`. Alt.: lavorare solo su `develop` finché non c'è una versione da rilasciare | Proposta | CLAUDE.md BE |
-| DFE-14 | Come si cambia la scala del testo? Le Specifiche (3, «Vincoli») vogliono la preferenza in `utente.scala_testo` e, prima del login, l'ultimo valore della postazione; il login la restituisce, ma nessun indirizzo la scrive perché RF-21 è assegnato alla fase 7 del backend (D3-1, D3-4) | In FE-1 la scala si legge dal login e si cambia in locale (Ctrl +, Ctrl −, Ctrl 0 e un selettore), salvando l'ultimo valore in `postazione.json`; il salvataggio in `utente.scala_testo` aspetta l'indirizzo che il backend ha in programma per la fase 7: **Richiesta al backend R-1**, la scelta dell'utente è se anticiparlo. Livelli 85, 100, 115, 130, 150 %. Alt.: rimandare tutta la scala a FE-6 | **In attesa dell'utente** | RF-21, 3, 5.7 |
-| DFE-15 | Lingua, date e numeri | Solo italiano (`flutter_localizations`, `intl`), date `gg/mm/aaaa` e ore a 24 ore nell'interfaccia; all'API date ISO 8601 con offset scritte da un formattatore proprio (vedi «Date»); fuso del PC | Proposta | 7.2 |
-| DFE-16 | Come si rileva il collegamento? | Indicatore sempre visibile (collegato / non collegato, non la qualità) basato su `GET /stato` ogni 5 secondi, come il ripiego del tempo reale delle Specifiche; due tentativi consecutivi falliti = «non collegato» e una copertura che blocca le schermate finché il Server non risponde; al ritorno si riprende dove si era. Alt.: dedurlo solo dalle richieste fallite (non si accorge di una caduta mentre l'utente non fa nulla) | Proposta | 3, 7.2, 7.5 |
-| DFE-17 | Tema, componenti e che cosa vede LIVELLO_3 | Material 3 con tema denso da desktop, `NavigationRail` laterale, voci di menu dal ruolo (L1/AMM: utenze, registro; AMM: dispositivi), nessuna libreria di componenti in più. L3 vede dopo l'accesso una pagina «Nessuna funzione disponibile in questa versione» finché non c'è FE-3. Alt.: `fluent_ui` (aspetto Windows, ma non riusabile su Android) | Proposta | 7.7, RNF-06 |
+| DFE-1 | Che cosa c'è in FE-1 e che cosa no? | Come nella tabella «Fuori da questa fase»: Windows desktop, solo online, con le predisposizioni di DFE-10. Tastiera: solo il comportamento di base (Tab tra i campi, Invio per accedere) e Ctrl +, Ctrl −, Ctrl 0 (RNF-13); l'uso rapido da tastiera è in seguito (RNF-10). Alt.: includere subito la piattaforma Android nel progetto (costa poco ora, ma il client non si prova su Android prima di RNF-06) | Confermata (14/12/2026) | 3, 7.5, RNF-06 |
+| DFE-2 | Nome del progetto Flutter e organizzazione | `flutter create --project-name fratres_manager --org it.fratres --platforms=windows .` (nome del pacchetto Dart e identificativo dell'app non si cambiano senza fatica). Alt.: `fratres_manager_fe`, altra `--org` (l'utente indica il dominio che preferisce) | Confermata (14/12/2026) | — |
+| DFE-3 | Gestione dello stato | `flutter_riverpod` (senza il generatore `riverpod_generator`), provider scritti a mano. Alt.: `bloc`, `provider` | Confermata (14/12/2026) | — |
+| DFE-4 | Navigazione | `go_router`, con `redirect` per login e ruolo. Alt.: `Navigator` a mano, `auto_route` (richiede generazione) | Confermata (14/12/2026) | 7.7 |
+| DFE-5 | Client HTTP | `dio`, con intercettori per intestazioni ed errori, in un livello sottile scritto a mano. Alt.: pacchetto `http`; client generato dal documento OpenAPI di `/api/v1/docs` (scartato: richiede un generatore che Claude non può lanciare, e rende i tipi opachi) | Confermata (14/12/2026) | 7.2 |
+| DFE-6 | Modelli e serializzazione | Classi Dart 3 immutabili scritte a mano con `fromJson`/`toJson`; nessun `freezed`, `json_serializable`, `build_runner`. Alt.: `freezed` (meno codice, ma ogni modifica ai modelli richiede che l'utente lanci `dart run build_runner`) | Confermata (14/12/2026) | vincolo |
+| DFE-7 | Il token resta tra un riavvio e l'altro? Il token non scade e dà accesso a dati sanitari; le postazioni di sede sono condivise tra volontari; le Specifiche escludono il blocco per inattività (RNF-15), non dicono nulla sul riavvio | **Token solo in memoria**: a ogni avvio dell'app si rifà il login. Niente archivio protetto, una dipendenza in meno. Alla chiusura della finestra l'app prova a fare l'uscita. In FE-1 non si invia mai `mantieni_sessione` e non si salva `credenziale_offline`. Alt.: token in `flutter_secure_storage` (Credential Manager di Windows), l'app si riapre già collegata | Confermata (14/12/2026) | RNF-15, 7.8 |
+| DFE-8 | Configurazione e dati della postazione | Due file JSON in `%LOCALAPPDATA%\FratresManager\` (per utente di Windows ma **non** nel profilo che si sposta con l'utente da un PC all'altro): `config.json` (indirizzo dell'API; in sviluppo se manca vale `http://127.0.0.1:8000/api/v1`; lo scrive chi installa) e `postazione.json` (UUID del dispositivo generato al primo avvio e conservato, ultima scala del testo, nome del computer). L'UUID identifica il **PC**, che l'amministratore registra come «sede» e può revocare (D2-3, D2-12): un profilo itinerante lo porterebbe su un'altra macchina. L'indirizzo `http://` si accetta solo verso `localhost` e `127.0.0.1` (RNF-07); negli altri casi l'app lo rifiuta con un messaggio chiaro. I PC della sede hanno un solo account Windows (confermato il 14/12/2026). Alt.: `%PROGRAMDATA%`, utile solo con più account; file accanto all'eseguibile; `--dart-define` (richiede una compilazione per installazione, contro «file di configurazione» di 7.2) | Confermata (14/12/2026) | 7.2, D-309, D2-3 |
+| DFE-9 | Struttura delle cartelle | Per funzione: `lib/core/` (configurazione, API, errori, tema, scala, connessione), `lib/features/<area>/` (accesso, utenze, dispositivi, registro) ognuna con `dati/` (repository), `dominio/` (modelli), `interfaccia/` (schermate); nomi in italiano come le Specifiche (`donatore`, `giornata`, `prenotazione`). Alt.: per livelli (`models/`, `services/`, `screens/`) | Confermata (14/12/2026) | convenzioni BE |
+| DFE-10 | Che cosa si predispone ora per il lavoro senza rete? | Solo due punti di appoggio: (a) ogni funzione legge e scrive tramite un'interfaccia `Repository` oggi realizzata dall'API; (b) tutte le scritture passano da un unico `ServizioScrittura` che crea `X-Operazione` e `ora_modifica`, e ripete la richiesta con lo **stesso** UUID dopo un errore di rete o un timeout, senza coda salvata. Nessun SQLite, nessun `GET /modifiche`. Alt.: niente predisposizione (più semplice, ma la fase FE-5 toccherebbe ogni schermata) | Confermata (14/12/2026) | 7.5, D2-4 |
+| DFE-11 | Come si prova il client? | `flutter test`: prove su modelli, livello API (con un server finto scritto a mano come adattatore di `dio`, senza pacchetti in più) e schermate (widget test). Prova della scala: ogni schermata si apre a 150 % (`TextScaler.linear(1.5)`, finestra 1280×720) e il test fallisce se c'è un overflow. In più una **prova a mano** per fase, contro il backend locale con i dati di sviluppo, scritta nel passo di chiusura, che controlla anche i testi troncati. Alt.: `integration_test` automatico contro il backend (richiede database e API avviati dal test: oltre FE-1) | Confermata (14/12/2026) | RF-21, RNF-10 |
+| DFE-12 | Quale verifica completa? | `scripts\verifica.ps1` del client, scritto ed eseguito da Claude (può lanciarlo anche l'utente): `flutter pub get`, `dart format .` (riscrive i file e ne elenca i cambiati, che vanno nello stesso commit), `flutter analyze`, `flutter test`. Regole di analisi: `flutter_lints` più `strict-casts`, `strict-inference`, `strict-raw-types`. Alt.: la verifica controlla soltanto la formattazione (`dart format --set-exit-if-changed .`, come `ruff format --check` del backend) e Claude formatta prima di lanciarla | Confermata (14/12/2026) | CLAUDE.md BE |
+| DFE-13 | Branch e primo commit | Come il backend: `master` (versioni rilasciate), `develop`, `feature/…`. Il branch della fase è `feature/fase_1`, creato dall'utente; `master` e `develop` esistono già; su `master` vanno solo le versioni rilasciate. Alt.: lavorare direttamente su `develop` | Confermata (14/12/2026) | CLAUDE.md BE |
+| DFE-14 | Come si cambia la scala del testo? Le Specifiche (3, «Vincoli») vogliono la preferenza in `utente.scala_testo` e, prima del login, l'ultimo valore della postazione; il login la restituisce, ma nessun indirizzo la scrive perché RF-21 è assegnato alla fase 7 del backend (D3-1, D3-4) | In FE-1 la scala si legge dal login e si cambia in locale (Ctrl +, Ctrl −, Ctrl 0 e un selettore), salvando l'ultimo valore in `postazione.json`; il salvataggio in `utente.scala_testo` aspetta l'indirizzo che il backend ha in programma per la fase 7: **Richiesta al backend R-1**, la scelta dell'utente è se anticiparlo. **Temporaneamente**, finché manca l'indirizzo, il valore della postazione prevale su quello ricevuto al login (altrimenti ogni accesso annullerebbe la scelta): deroga a RNF-13, registrata come D-474 (suggerimento nelle Specifiche, da accettare). Livelli 85, 100, 115, 130, 150 %. Alt.: rimandare tutta la scala a FE-6 | Confermata (14/12/2026) | RF-21, 3, 5.7 |
+| DFE-15 | Lingua, date e numeri | Solo italiano (`flutter_localizations`, `intl`), date `gg/mm/aaaa` e ore a 24 ore nell'interfaccia; all'API date ISO 8601 con offset scritte da un formattatore proprio (vedi «Date»); fuso del PC | Confermata (14/12/2026) | 7.2 |
+| DFE-16 | Come si rileva il collegamento? | Indicatore sempre visibile (collegato / non collegato, non la qualità) basato su `GET /stato` ogni 5 secondi, come il ripiego del tempo reale delle Specifiche; due tentativi consecutivi falliti = «non collegato» e una copertura che blocca le schermate finché il Server non risponde; al ritorno si riprende dove si era. Alt.: dedurlo solo dalle richieste fallite (non si accorge di una caduta mentre l'utente non fa nulla) | Confermata (14/12/2026) | 3, 7.2, 7.5 |
+| DFE-17 | Tema, componenti e che cosa vede LIVELLO_3 | Material 3 con tema denso da desktop, `NavigationRail` laterale, voci di menu dal ruolo (L1/AMM: utenze, registro; AMM: dispositivi), nessuna libreria di componenti in più. L3 vede dopo l'accesso una pagina «Nessuna funzione disponibile in questa versione» finché non c'è FE-3. Alt.: `fluent_ui` (aspetto Windows, ma non riusabile su Android) | Confermata (14/12/2026) | 7.7, RNF-06 |
+| DFE-18 | Quando e come si provano insieme client e backend? | Prove di integrazione **automatiche** in Dart, senza interfaccia, contro il backend vero (cartella `test_integrazione/`, fuori da `verifica.ps1`): `scripts\integrazione.ps1` avvia il backend di prova (comando di R-2), aspetta `GET /stato` sulla porta di prova, lancia `flutter test test_integrazione` e ferma il server. Struttura costruita in FE-1 (P7-bis), casi aggiunti a ogni fase, giro completo alla fine di **ogni** fase. Database dedicato `fratres_fe_test` (lo crea l'utente una volta), solo dati sintetici, riportato pulito una volta per giro; i test usano nomi unici. Lo script lancia solo sottocomandi `flutter` e `dart` consentiti: l'hook non vede ciò che uno script esegue. Alt. scartate: solo in FE-1, FE-4 e FE-5; prove automatiche anche dell'interfaccia (`integration_test`, apre una finestra) | Confermata (14/12/2026) | DFE-11, DFE-12, R-2 |
 
 ## Passi
 
 ### P1 – Decisioni di avvio
-- Stato: In corso (piano scritto il 04/12/2026, in attesa delle risposte dell'utente)
+- Stato: Fatto (14/12/2026)
 - Specifiche: 3, 7.2, 7.5, 7.7, 7.8
 - Cosa: l'utente conferma o corregge DFE-1 … DFE-17 una per una; le confermate passano a
   «Confermata (data)».
@@ -141,7 +148,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   o se è malformato), generazione e conservazione dell'UUID del dispositivo, nome del computer,
   ultima scala del testo (DFE-8).
 - File: `lib/core/configurazione/`, `test/core/configurazione/`.
-- Fatto quando: test su file assente, malformato, indirizzo senza `/api/v1`, UUID generato una
+- Fatto quando: test su file assente, malformato, indirizzo senza `/api/v1`, indirizzo `http://` non locale rifiutato, UUID generato una
   volta sola e riletto uguale; gli archivi si provano su una cartella temporanea, mai su
   `%LOCALAPPDATA%` dell'utente.
 - Note per riprendere: —
@@ -178,7 +185,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Cosa: schermata di login; flusso del primo accesso (409 `PRIMO_ACCESSO_RICHIESTO` apre la
   schermata del codice e della nuova password, con `PASSWORD_DIVERSE` e `PASSWORD_NON_VALIDA`
   mostrati dove servono); uscita; messaggi per 423 `UTENZA_BLOCCATA`, 403 `DISPOSITIVO_REVOCATO`,
-  403 `UTENZA_DISATTIVATA`, 401 `CREDENZIALI_NON_VALIDE`; sessione secondo DFE-7; protezione
+  403 `UTENZA_DISATTIVATA`, 401 `CREDENZIALI_NON_VALIDE`; sessione secondo DFE-7 (uscita anche alla chiusura della finestra,
+  niente `mantieni_sessione` né `credenziale_offline`); protezione
   delle schermate dal `redirect` del router. Nessuna password o codice in `print` o log.
 - File: `lib/features/accesso/`, `test/features/accesso/`.
 - Fatto quando: test su ogni esito elencato sopra; la password non compare in nessun testo di
@@ -187,17 +195,29 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   descrive l'esito).
 - Note per riprendere: —
 
+### P7-bis – Prove di integrazione col backend
+- Stato: Da fare
+- Specifiche: 7.2, 7.3; README del backend («Avvio», «Autenticazione», «Amministratore di sistema»)
+- Cosa: `scripts\integrazione.ps1` e i primi casi di `test_integrazione/` (DFE-18): stato del
+  Server, primo accesso dell'amministratore, login, uscita, credenziali errate, sessione chiusa.
+  P9 e P10 aggiungono i propri casi. Prima servono il database `fratres_fe_test` e il comando di
+  R-2.
+- File: `scripts/integrazione.ps1`, `test_integrazione/`.
+- Fatto quando: `.\scripts\integrazione.ps1`, eseguita da Claude, passa due volte di seguito,
+  ogni volta partendo dal database pulito.
+- Note per riprendere: —
+
 ### P8 – Guscio dell'app, ruoli, scala del testo e tastiera
 - Stato: Da fare
 - Specifiche: RF-21, 7.7, RNF-10
 - Cosa: `MaterialApp.router`, tema (DFE-17), `NavigationRail` con le voci dal ruolo, pagina di
   LIVELLO_3 senza funzioni; `TextScaler` impostato con `MediaQuery` alla radice, livelli 85–150 %,
-  Ctrl +, Ctrl −, Ctrl 0 e selettore (DFE-14); scorciatoie e ordine di tabulazione delle
-  schermate esistenti.
+  Ctrl +, Ctrl −, Ctrl 0 e selettore; il valore della postazione prevale su quello del login
+  (DFE-14); tastiera di base: Tab tra i campi, Invio per accedere (DFE-1).
 - File: `lib/core/tema/`, `lib/core/scala/`, `lib/app.dart`, `test/`.
 - Fatto quando: test sulle voci di menu per ciascun ruolo; ogni schermata presente a 150 % senza
-  overflow (DFE-11); la scala si ricorda dopo il riavvio; la tastiera percorre il login e il
-  menu senza mouse (prova a mano).
+  overflow (DFE-11); la scala si ricorda dopo il riavvio; il login si fa da tastiera con Tab e Invio
+  (prova a mano).
 - Note per riprendere: —
 
 ### P9 – Utenze
@@ -207,10 +227,11 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   reimpostazione della password e **richiesta del codice di primo accesso** (mostrato una sola
   volta, copiabile, non conservato). Regole di D2-27 applicate dall'interfaccia (nessuno si
   disattiva o cambia il ruolo di sé stesso; le utenze AMM solo all'AMM) e comunque verificate
-  dalle risposte dell'API (`OPERAZIONE_SU_SE_STESSI`).
+  dalle risposte dell'API (`OPERAZIONE_SU_SE_STESSI`). Su disattivazione e reimpostazione,
+  `LAVORO_IN_SOSPESO`: conferma e reinvio con lo stesso `X-Operazione`.
 - File: `lib/features/utenze/`, `test/features/utenze/`.
 - Fatto quando: test sulle scritture (con `versione`, `X-Operazione`, conflitto di versione che
-  fa rileggere), sui ruoli (L1 vede e modifica, L2 e L3 non vedono la voce), sulla scheda del
+  fa rileggere, conferma del lavoro in sospeso), sui ruoli (L1 vede e modifica, L2 e L3 non vedono la voce), sulla scheda del
   codice che non lo conserva; prova a mano.
 - Note per riprendere: —
 
@@ -219,9 +240,10 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Specifiche: 7.5, 7.7, 7.8; README del backend (`/dispositivi`, `/registro`)
 - Cosa: dispositivi (solo AMM): elenco, nome, «sede», revoca e riammissione, con avvisi
   `PC_GIA_REVOCATO` e `PC_NON_REVOCATO`; registro (L1 e AMM): voci dalla più recente, filtri,
-  pagina successiva con `prima_di`, «+» del fuso scritto `%2B`.
+  pagina successiva con `prima_di`, «+» del fuso scritto `%2B`. Su revoca e `sede: false`,
+  `LAVORO_IN_SOSPESO`: conferma e reinvio con lo stesso `X-Operazione`.
 - File: `lib/features/dispositivi/`, `lib/features/registro/`, `test/…`.
-- Fatto quando: test su paginazione e filtri, su `OPERAZIONE_SU_PC_IN_USO`, sui ruoli (il
+- Fatto quando: test su paginazione e filtri, su `OPERAZIONE_SU_PC_IN_USO` e `LAVORO_IN_SOSPESO`, sui ruoli (il
   registro non si apre a L2 e L3, i dispositivi solo all'AMM); i valori «riservato» delle
   password si mostrano come arrivano; prova a mano.
 - Note per riprendere: —
@@ -233,8 +255,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   mano completa contro il backend locale (elenco dei passaggi nel README, uno per funzione e per
   ruolo), piano e tabella delle fasi allineati, **Richieste al backend** riportate all'utente.
 - File: `README.md`, `docs/piani/`.
-- Fatto quando: `.\scripts\verifica.ps1`, eseguita da Claude, passa e l'utente riporta la prova
-  a mano completata; merge in `develop` proposto.
+- Fatto quando: `.\scripts\verifica.ps1`, eseguita da Claude, passa, passa anche
+  `.\scripts\integrazione.ps1` e l'utente riporta la prova a mano completata; merge in `develop` proposto.
 - Note per riprendere: —
 
 ## Richieste al backend
@@ -242,10 +264,13 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 
 | # | Cosa manca o non va | Perché serve al client | Stato |
 |---|---|---|---|
-| R-1 | Nessun indirizzo scrive `utente.scala_testo` (il login lo restituisce; la modifica delle utenze lo esclude, D2-28). È già previsto: RF-21 è in fase 7 del backend (D3-1, D3-4) | Le Specifiche vogliono la scala come preferenza dell'utente, valida su ogni postazione; senza l'indirizzo la scala resta della postazione. L'utente decide se anticiparlo in una fase del backend prima della 7 | Da decidere dall'utente |
+| R-1 | Nessun indirizzo scrive `utente.scala_testo` (il login lo restituisce; la modifica delle utenze lo esclude, D2-28). È già previsto: RF-21 è in fase 7 del backend (D3-1, D3-4) | Le Specifiche vogliono la scala come preferenza dell'utente, valida su ogni postazione; senza l'indirizzo la scala resta della postazione. L'utente decide se anticiparlo in una fase del backend prima della 7 | Resta alla fase 7 del backend (DFE-14, 14/12/2026) |
+| R-2 | Manca un comando per le prove di integrazione del client, che: (a) riporti pulito un database di prova dedicato e rifiuti ogni altro nome (`fratres_dev`, `fratres_test` e `*_prova` esclusi); (b) crei il primo amministratore e stampi nome utente e codice di primo accesso in JSON; (c) crei una sede sintetica se lo schema non la contiene (serve da FE-3: l'API non crea centri); (d) avvii l'API su una porta dedicata (8001) con quel database. Indirizzo e password del database restano nel `.env` del backend; comando documentato nel README | Provare in automatico client e backend (DFE-18) senza dipendere dall'interno del backend e senza che il client gestisca credenziali del database | La porta l'utente nel backend (14/12/2026) |
 
 ## Diario
 | Data | Passo | Esito | Commit proposto |
 |---|---|---|---|
 | 04/12/2026 | — | Piano scritto: metodo adattato al vincolo «Claude non lancia flutter/dart/git», fasi del client agganciate al contratto del backend, FE-1 con DFE-1 … DFE-17 in proposta e passi P1 … P11. Nessun progetto Flutter, nessun codice. Verifica non eseguita (solo documentazione) | `docs(piani): aggiunge il piano di avvio del client Flutter` |
 | 14/12/2026 | — | Creato `CLAUDE.md` del client (anticipato da P3). README dei piani: comandi allineati al `CLAUDE.md` globale, quattro voci per le decisioni da confermare, riporto nel registro D-nn. Allineati ai nuovi comandi la premessa delle Decisioni, DFE-12 (nuova alternativa, ancora Proposta), P2, P3 e P11. Nessun codice | `docs: aggiunge le istruzioni di progetto e allinea i piani ai comandi consentiti` |
+| 14/12/2026 | P1 | Confermate DFE-1 … DFE-17; branch `feature/fase_1`. Riportate le novità del README del backend. DFE-18 (prove di integrazione) in proposta. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di avvio di FE-1 e propone le prove di integrazione` |
+| 14/12/2026 | P1 | Confermata DFE-18 (prove automatiche) e riportata la deroga di DFE-14 come D-474; un solo account Windows per PC (DFE-8); `master` e `develop` esistono (DFE-13). Aggiunti P7-bis e R-2. Il ruolo del backend non può creare database: `fratres_fe_test` lo crea l'utente una volta. Nessun codice | `docs(piani): conferma le decisioni di FE-1 e pianifica le prove di integrazione automatiche` |

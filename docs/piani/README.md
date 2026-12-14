@@ -18,12 +18,12 @@ backend**, non quando il codice del backend esiste.
 
 | Fase | Contenuto | Si parte quando | Stato | Piano |
 |---|---|---|---|---|
-| FE-1 | Fondamenta, accesso, utenze, dispositivi, registro | Fase 2 del backend (conclusa) | In preparazione | [fase-1.md](fase-1.md) |
+| FE-1 | Fondamenta, accesso, utenze, dispositivi, registro | Fase 2 del backend (conclusa) | In corso | [fase-1.md](fase-1.md) |
 | FE-2 | Anagrafica: ricerca, scheda, inserimento, modifica, consensi, periodi, donazioni, unione, cancellazione, anonimizzazione | Fase 3 del backend (conclusa) | Da iniziare | — |
-| FE-3 | Calendario, prenotazioni, contatti, elenco da contattare, persone senza anagrafica, ospedale, avvisi, ricerca per le emergenze, regole | Passo P14 della fase 4 del backend (README con i codici d'errore) | Da iniziare | — |
-| FE-4 | Giornata in tempo reale | Fase 5 del backend conclusa | Da iniziare | — |
-| FE-5 | Lavoro senza rete (Specifiche 7.5): copia locale, coda, sincronizzazione, calcolo di idoneità in Dart | Fase 6 del backend conclusa | Da iniziare | — |
-| FE-6 | Report, esportazioni, messaggi | Fase 7 del backend conclusa | Da iniziare | — |
+| FE-3 | Calendario, prenotazioni, contatti, elenco da contattare, persone senza anagrafica, ospedale, avvisi, ricerca per le emergenze, regole | Passo P14 della fase 4 del backend (concluso: README con i codici d'errore) | Da iniziare | — |
+| FE-4 | Giornata in tempo reale | Fase 5 del backend (conclusa) | Da iniziare | — |
+| FE-5 | Lavoro senza rete (Specifiche 7.5): copia locale, coda, sincronizzazione, calcolo di idoneità in Dart | Fase 6 del backend (conclusa) | Da iniziare | — |
+| FE-6 | Report, esportazioni, messaggi | Fase 7 del backend conclusa (ora in preparazione) | Da iniziare | — |
 
 Fuori da tutte le fasi, in seguito (Requisiti e Specifiche): app Android (RNF-06), accesso da fuori
 sede (RNF-14), avviso prima di sovrascrivere (RF-27), HTTPS con certificato interno (si prepara con
@@ -45,6 +45,8 @@ repository:
 | `dart format`, `dart analyze`, `dart fix` | Claude (strumenti Bash e PowerShell) |
 | Ogni altro comando `flutter` o `dart`, compresi `flutter run` e `dart run` | L'utente |
 | `git` (commit, branch, merge, push e ogni altro) | L'utente |
+| Avvio del backend di prova e pulizia del suo database (`scripts\integrazione.ps1`, comando di R-2 del piano FE-1) | Claude |
+| Creazione, una volta sola, del database `fratres_fe_test` (serve l'utente `postgres`) | L'utente |
 
 Se un comando viene rifiutato, Claude non ritenta con varianti e non propone modi per aggirare il
 blocco.
@@ -96,7 +98,8 @@ Quando la chat si allunga, conviene fermarsi a un passo concluso, aggiornare il 
 in una chat nuova.
 
 ### Alla fine della fase
-Tutti i passi «Fatto», verifica completa passata, prova a mano completa contro il backend locale,
+Tutti i passi «Fatto», verifica completa passata, prove di integrazione passate
+(`scripts\integrazione.ps1`, DFE-18), prova a mano completa contro il backend locale,
 fase «Conclusa» nella tabella sopra; si propone il merge in `develop`. La fase successiva parte
 scrivendo il suo piano dal modello qui sotto e facendolo approvare prima del codice.
 
