@@ -7,12 +7,11 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P2 – Creazione del progetto (**Da fare**). DFE-1 … DFE-19 confermate il
-  14/12/2026. Nessun codice, nessun progetto Flutter ancora creato; il repository contiene solo
-  `CLAUDE.md` e `docs/`.
-- Prossima azione: l'utente dà il via libera alla creazione del progetto; Claude lancia il comando
-  di P2 sul branch `feature/fase_1`.
-- In attesa dell'utente: il via libera per P2. Prima di P7-bis servono il database
+- Passo corrente: P3 – Pacchetti, regole, `CLAUDE.md` e script di verifica (**Da fare**). P2
+  fatto il 14/12/2026: progetto creato, la finestra dell'app si apre.
+- Prossima azione: l'utente fa il commit di P2 e dà il via libera a P3; Claude parte dalle
+  Note per riprendere di P3.
+- In attesa dell'utente: commit di P2 e via libera per P3. Prima di P7-bis servono il database
   `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend.
 
 ## Obiettivo e confini
@@ -116,7 +115,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Note per riprendere: —
 
 ### P2 – Creazione del progetto
-- Stato: Da fare
+- Stato: Fatto (14/12/2026)
 - Specifiche: 7.2
 - Cosa: dopo le conferme di P1 e il via libera dell'utente, Claude lancia il comando di DFE-2 da
   una chat aperta nella cartella del repository:
@@ -140,7 +139,19 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   comandi del progetto; struttura di cartelle di DFE-9 con un file per cartella.
 - File: `pubspec.yaml`, `analysis_options.yaml`, `scripts/verifica.ps1`, `CLAUDE.md`, `lib/`.
 - Fatto quando: `.\scripts\verifica.ps1`, eseguita da Claude, passa sul progetto ancora vuoto.
-- Note per riprendere: —
+- Note per riprendere (da P2, 14/12/2026):
+  - Con questa versione di Flutter i widget Material stanno nel pacchetto `material_ui`
+    (`import 'package:material_ui/material_ui.dart'`), aggiunto da `flutter create` in
+    `pubspec.yaml`: è la libreria Material di DFE-17, non una libreria di componenti in più
+    (verificato: pacchetto ufficiale del team Flutter, `github.com/flutter/packages`, 1.13.0
+    da pub.dev; porta con sé `flutter_localizations` e `intl`, già previsti da DFE-15).
+    La cartella `test/` è vuota: `flutter test` senza test può fallire, quindi `verifica.ps1`
+    va provata dopo aver messo almeno un test. `README.md` è quello di esempio di
+    `flutter create`: il README vero è in P11. Nome della finestra e del prodotto in
+    `windows/runner/` restano `fratres_manager` come generati.
+  - Per il README di P11 (requisiti di sviluppo): per compilare su Windows servono Visual
+    Studio (2019 16.11 basta) con il carico di lavoro «Sviluppo di applicazioni desktop con
+    C++» e il Windows 10 SDK; VS Code resta l'editor.
 
 ### P4 – Configurazione e dati della postazione
 - Stato: Da fare
@@ -280,3 +291,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 14/12/2026 | P1 | Confermate DFE-1 … DFE-17; branch `feature/fase_1`. Riportate le novità del README del backend. DFE-18 (prove di integrazione) in proposta. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di avvio di FE-1 e propone le prove di integrazione` |
 | 14/12/2026 | P1 | Confermata DFE-18 (prove automatiche) e riportata la deroga di DFE-14 come D-474; un solo account Windows per PC (DFE-8); `master` e `develop` esistono (DFE-13). Aggiunti P7-bis e R-2. Il ruolo del backend non può creare database: `fratres_fe_test` lo crea l'utente una volta. Nessun codice | `docs(piani): conferma le decisioni di FE-1 e pianifica le prove di integrazione automatiche` |
 | 14/12/2026 | P1 | Confermata DFE-19 (predisposizione per Android): aggiornati P4 e P8. Nessun codice | `docs(piani): aggiunge la predisposizione per Android ai passi della fase 1` |
+| 14/12/2026 | P2 | Progetto creato con il comando di DFE-2 (Flutter 3.50.3), tolti test e codice dimostrativi; `dart format` e `flutter analyze` passano. Completato Visual Studio (C++ e Windows 10 SDK): `flutter doctor` pulito su Windows, `flutter build windows --debug` riesce e l'utente conferma che `flutter run -d windows` apre la finestra | `chore: crea il progetto Flutter del client per Windows` |
