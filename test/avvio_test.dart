@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart' show Scaffold, SelectableText;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fratres_manager/avvio.dart';
 import 'package:fratres_manager/core/api/provider_api.dart';
@@ -11,9 +12,27 @@ import 'package:fratres_manager/core/configurazione/errore_configurazione.dart';
 import 'package:fratres_manager/core/configurazione/postazione.dart';
 
 import 'ambiente_finto.dart';
+import 'core/api/server_finto.dart';
 
 void main() {
   const id = '3f8a1c2e-5b7d-4e9a-8c10-2d6f4a9b1e73';
+
+  // Il Server finto risponde a `/stato` (P6): niente rete vera nei test.
+  List<Override> serverFinto() => [
+    adattatoreApiProvider.overrideWithValue(
+      ServerFinto([
+        Risponde.json({'versione': '0.0.0', 'database': 'ok'}),
+      ]),
+    ),
+  ];
+
+  // dio mette le richieste in coda su timer da zero secondi, che solo
+  // `pump(Duration.zero)` (non `pump()`) fa scattare.
+  Future<void> lascia(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(Duration.zero);
+    }
+  }
 
   String configurazione(String indirizzo) =>
       jsonEncode({'indirizzo_api': indirizzo});
@@ -28,10 +47,13 @@ void main() {
       },
     );
 
-    avvia(() => ambiente);
-    await tester.pump();
+    avvia(() => ambiente, sostituzioni: serverFinto());
+    await lascia(tester);
 
     expect(find.text('Fratres Manager'), findsOneWidget);
+    // Il Server finto ha risposto a `/stato`: barra «Collegato», niente copertura.
+    expect(find.text('Collegato'), findsOneWidget);
+    expect(find.text('Riprova ora'), findsNothing);
     final contenitore = ProviderScope.containerOf(
       tester.element(find.text('Fratres Manager')),
     );
@@ -51,8 +73,8 @@ void main() {
       },
     );
 
-    avvia(() => ambiente);
-    await tester.pump();
+    avvia(() => ambiente, sostituzioni: serverFinto());
+    await lascia(tester);
 
     expect(ambiente.file, contains(nomeFilePostazione));
   });

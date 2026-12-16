@@ -74,6 +74,14 @@ class Fallisce extends Esito {
   final DioException Function(RequestOptions) crea;
 }
 
+/// La richiesta resta in sospeso finché il test non completa [futuro] con
+/// l'esito vero (per provare le richieste che si sovrappongono).
+class Attende extends Esito {
+  const Attende(this.futuro);
+
+  final Future<Esito> futuro;
+}
+
 class RichiestaRicevuta {
   RichiestaRicevuta({
     required this.metodo,
@@ -99,6 +107,9 @@ class ServerFinto implements HttpClientAdapter {
 
   final List<Esito> _esiti;
   final List<RichiestaRicevuta> richieste = [];
+
+  /// Aggiunge un esito in fondo, per le prove che lo decidono a metà.
+  void accoda(Esito esito) => _esiti.add(esito);
 
   @override
   Future<ResponseBody> fetch(
@@ -126,7 +137,11 @@ class ServerFinto implements HttpClientAdapter {
     if (_esiti.isEmpty) {
       throw StateError('Il server finto non ha più esiti programmati.');
     }
-    switch (_esiti.removeAt(0)) {
+    var esito = _esiti.removeAt(0);
+    if (esito is Attende) esito = await esito.futuro;
+    switch (esito) {
+      case Attende():
+        throw StateError('Un Attende non può contenere un altro Attende.');
       case Fallisce(:final crea):
         throw crea(options);
       case Risponde(:final stato, :final corpo):
