@@ -7,11 +7,11 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P5 – Livello API, errori e scritture (**Da fare**). P4 fatto il 14/12/2026:
-  configurazione e dati della postazione in `lib/core/configurazione/`; la verifica passa.
-- Prossima azione: l'utente fa il commit di P4 e dà il via libera a P5; Claude parte dalle
-  Note per riprendere di P5.
-- In attesa dell'utente: commit di P4 e via libera per P5. Prima di P7-bis servono il database
+- Passo corrente: P6 – Indicatore di connessione e blocco (**Da fare**). P5 fatto il 16/12/2026:
+  livello API, errori, scritture e collegamento della configurazione all'avvio in `lib/core/api/`
+  e `lib/avvio.dart`; la verifica passa (105 test).
+- Prossima azione: l'utente fa il commit di P5 e dà il via libera a P6; Claude parte dal passo P6.
+- In attesa dell'utente: commit di P5 e via libera per P6. Prima di P7-bis servono il database
   `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend.
 
 ## Obiettivo e confini
@@ -106,6 +106,13 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-22 | Che forma ha `config.json` e quali indirizzi si accettano? | `{"indirizzo_api": "…/api/v1"}`; l'indirizzo deve finire con `/api/v1` (una `/` finale si toglie), altrimenti errore con il valore atteso; `http://` solo verso `localhost`, `127.0.0.1` e `[::1]`, `https://` verso qualsiasi host; chiavi in più ignorate. Alt.: aggiungere da sé `/api/v1` quando manca; escludere `[::1]`, come è scritto DFE-8 | Confermata (14/12/2026) | DFE-8, RNF-07 |
 | DFE-23 | Che cosa succede se `postazione.json` è danneggiato? | Errore chiaro con il percorso del file, che l'app non riscrive: l'UUID si genera solo se il file manca. Una scala fuori dai livelli vale 100 senza errore; il file si scrive in un temporaneo poi rinominato. Alt.: rigenerare da sé (l'app parte, ma il PC diventa sconosciuto al Server e perde il segno «sede») | Confermata (14/12/2026) | D2-3, D2-12 |
 | DFE-24 | Da dove viene il nome del computer e quando si aggiorna? | `Platform.localHostname`, riletto a ogni avvio e riscritto in `postazione.json` se è cambiato. Alt.: variabile `%COMPUTERNAME%`; salvarlo solo al primo avvio (un PC rinominato conserverebbe il nome vecchio) | Confermata (14/12/2026) | DFE-8, D2-13 |
+| DFE-25 | Chi crea l'operazione di scrittura (`X-Operazione` e `ora_modifica`)? Con DFE-10 il servizio la creava a ogni chiamata, ma dopo i tentativi automatici falliti un «Riprova» dell'operatore avrebbe mandato un UUID nuovo, e il Server avrebbe potuto applicare due volte una scrittura già riuscita | Un oggetto `Operazione` (UUID + `ora_modifica`, fissati quando l'operatore agisce) lo crea la schermata con `ServizioScrittura.nuovaOperazione()` e lo conserva finché la scrittura non riesce o l'operatore rinuncia; `esegui(operazione, …)` lo riusa nei tentativi automatici, nel «Riprova» e nel reinvio per `LAVORO_IN_SOSPESO` (con `conferma_lavoro_in_sospeso: true` nel corpo). Vale anche per la coda di FE-5. Alt.: il servizio crea l'UUID a ogni chiamata (più semplice, con il rischio di doppia scrittura) | Confermata (16/12/2026) | DFE-10, 7.5, README BE «Scritture» |
+| DFE-26 | Tentativi automatici e tempi | Timeout: connessione 5 s, ricezione e invio 15 s; `GET /stato` (P6) 3 s. Solo le **scritture** ritentano da sole, solo su rete caduta o timeout: 3 tentativi in tutto, pause di 1 s e 3 s, sempre con la stessa operazione. Nessun ritento su risposte del Server (503 compreso), su letture, login e uscita (alla chiusura della finestra, un solo tentativo). Un certificato rifiutato non si ripete. Alt.: ritentare anche i 503 (sicuro con lo stesso UUID, ma DFE-10 parla solo di rete e timeout); altri numeri | Confermata (16/12/2026) | DFE-10, DFE-16 |
+| DFE-27 | Serve un'interfaccia `Repository` di base (testo di P5)? | No: un'interfaccia vuota non serve a niente. DFE-10(a) è rispettata da un'interfaccia per funzione con la sua realizzazione sull'API (`RepositoryUtenze` e `RepositoryUtenzeApi`…), scritte in P9 e P10; in P5 c'è `ClientApi`, che le realizzazioni useranno. Alt.: una classe base `RepositoryApi` comune | Confermata (16/12/2026) | DFE-10 |
+| DFE-28 | Quando finisce la sessione? Il login sbagliato è un 401 `CREDENZIALI_NON_VALIDE`, un PC revocato riceve 403 `DISPOSITIVO_REVOCATO` su ogni richiesta | Decide il **codice**, non lo stato HTTP: `NON_AUTENTICATO` e `DISPOSITIVO_REVOCATO` (con un token in uso) chiudono la sessione, `CREDENZIALI_NON_VALIDE` no. `ClientApi` riceve due funzioni (token, «sessione non valida»); in P5 il token sta in `tokenSessioneProvider` e la funzione lo toglie; P7 progetta il resto della sessione e il `redirect`. Alt.: un oggetto sessione con flusso di eventi già in P5 (P7 rischia di rifarlo) | Confermata (16/12/2026) | DFE-7, README BE «Errori» |
+| DFE-29 | Come si scrivono le date verso l'API | Sempre `±HH:MM`, anche per UTC (`+00:00`, non `Z`), secondi interi; le date ricevute si portano nel fuso del PC. Il cursore `prima_di` del registro si ripassa com'è arrivato. Alt.: `Z` per UTC | Confermata (16/12/2026) | DFE-15 |
+| DFE-30 | Il ritento automatico di Riverpod | Disattivato: `retry: nessunRitento` in `ProviderScope` e `ProviderContainer`, così un errore dell'API si mostra subito e non si ripete di nascosto. Alt.: lasciare il comportamento predefinito (fino a 10 ripetizioni) | Confermata (16/12/2026) | DFE-3 |
+| DFE-31 | In quale passo si collega la configurazione all'avvio? | In P5, come ultima parte: `main()` chiama `avvia(AmbienteWindows.daSistema)` (`lib/avvio.dart`), che legge `config.json` e `postazione.json` e apre l'app con la configurazione nei provider; se un file è sbagliato mostra solo una schermata col messaggio. Alt.: un passo nuovo P6-bis prima di P7 | Confermata (16/12/2026) | DFE-8, DFE-21 |
 
 ## Passi
 
@@ -178,28 +185,40 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   toccare `%LOCALAPPDATA%`.
 
 ### P5 – Livello API, errori e scritture
-- Stato: Da fare
+- Stato: Fatto (16/12/2026)
 - Specifiche: 7.3, 7.5; README del backend («Autenticazione», «Scritture», «Errori»)
 - Cosa: client `dio` con `X-Dispositivo` e `Authorization`; busta degli errori
   (`{errore: {codice, messaggio, dettagli}}`) trasformata in un tipo `ErroreApi` con codice,
   messaggio da mostrare e dettagli; `avviso` delle risposte; `ServizioScrittura` (DFE-10:
   `X-Operazione`, `ora_modifica` con fuso, `versione`, ripetizione con lo stesso UUID dopo
   timeout o rete caduta); formattatore delle date con offset; 401 `NON_AUTENTICATO` che avvisa il
-  resto dell'app; interfaccia `Repository` di base.
+  resto dell'app. L'interfaccia `Repository` di base non c'è (DFE-27); in più il collegamento
+  della configurazione all'avvio (DFE-31) e il ritento di Riverpod disattivato (DFE-30).
 - File: `lib/core/api/`, `test/core/api/` (con il server finto di DFE-11).
 - Fatto quando: test su: intestazioni giuste e assenti dove non servono (login, primo accesso,
   uscita, codice di primo accesso); errore con e senza dettagli; risposta con `avviso`; due
   invii dopo un timeout con lo stesso `X-Operazione`; UUID nuovo per un'operazione nuova; offset
   nella data (anche per un `DateTime` locale); 401; 503 e rete assente distinti.
-- Note per riprendere (da P3, 14/12/2026): Riverpod 3.5.0 riprova da sé i provider che
-  falliscono (fino a 10 volte, con attese crescenti). Quando si scrivono le letture va deciso se
-  disattivarlo (`retry` di `ProviderScope`), perché un errore dell'API non si ripeta di nascosto.
-  Da P4 (14/12/2026): **nessun passo collega ancora la configurazione all'avvio**. `main.dart` deve
-  chiamare `AmbienteWindows.daSistema()`, `leggiConfigurazione` e `ArchivioPostazione.carica()`
-  e mostrare a schermo il messaggio di `ErroreConfigurazione`; `test/avvio_test.dart`, che chiama
-  il vero `main()`, non deve toccare `%LOCALAPPDATA%`. Serve prima della prova a mano di P7
-  (P8, che ha `lib/app.dart`, viene dopo): proporre all'utente in quale passo farlo, o se
-  aggiungerne uno.
+- Note per riprendere (fatto): il codice è in `lib/core/api/` (`client_api.dart`, `servizio_scrittura.dart`,
+  `operazione.dart`, `errore_api.dart`, `data_api.dart`, `provider_api.dart`) e `lib/avvio.dart`; il server
+  finto è `test/core/api/server_finto.dart`, l'ambiente in memoria `test/ambiente_finto.dart`.
+  Per i passi successivi:
+  - **P6**: `ClientApi.chiedi(..., timeout: 3 s)` per `GET /stato`; nessun ritento sulle letture.
+  - **P7**: il token è in `tokenSessioneProvider` (`imposta` al login, `togli` all'uscita); il client lo
+    toglie da solo su `NON_AUTENTICATO` e `DISPOSITIVO_REVOCATO` (DFE-28), ma P7 può aver bisogno del
+    motivo per mostrarlo: nel caso si estende la funzione «sessione non valida». Login, primo accesso e
+    uscita passano da `ClientApi.chiedi` senza `idOperazione`, quindi senza `X-Operazione`.
+  - **P8**: `lib/avvio.dart` ha un guscio provvisorio (`_AppProvvisoria`) da sostituire con
+    `MaterialApp.router`; l'avvio resta com'è.
+  - **P9 e P10**: la schermata crea l'`Operazione` quando l'operatore agisce e la conserva per il
+    «Riprova» e per `LAVORO_IN_SOSPESO` (DFE-25); `ErroreServer.dettagli` è grezzo (lista per
+    `DATI_NON_VALIDI`, oggetto per `LAVORO_IN_SOSPESO`); i parametri del registro si passano in
+    `parametri` (il «+» esce come `%2B`).
+  - I messaggi dell'`ErroreRete` e della risposta non valida sono in italiano; il testo di un
+    `ErroreServer` è quello del Server.
+  - Verifica in questo ambiente (Linux, Flutter come root): il `retry` di Riverpod è `Duration? Function(int, Object)`
+    (controllato nel sorgente di 3.5.0). Il test sulle date locali non dipende dal fuso (provato con
+    `TZ=Europe/Rome` e `America/New_York`).
 
 ### P6 – Indicatore di connessione e blocco
 - Stato: Da fare
@@ -227,7 +246,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   descrive l'esito).
 - Note per riprendere (da P4, 14/12/2026): al login si invia `Postazione.nomeComputer` come
   `nome_dispositivo` (al massimo 100 caratteri per il backend). La prova a mano richiede che
-  l'avvio legga già la configurazione (vedi le note di P5).
+  l'avvio legga già la configurazione: fatto in P5 (`lib/avvio.dart`).
 
 ### P7-bis – Prove di integrazione col backend
 - Stato: Da fare
@@ -317,3 +336,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 14/12/2026 | P2 | Progetto creato con il comando di DFE-2 (Flutter 3.50.3), tolti test e codice dimostrativi; `dart format` e `flutter analyze` passano. Completato Visual Studio (C++ e Windows 10 SDK): `flutter doctor` pulito su Windows, `flutter build windows --debug` riesce e l'utente conferma che `flutter run -d windows` apre la finestra | `chore: crea il progetto Flutter del client per Windows` |
 | 14/12/2026 | P3 | Aggiunti `flutter_riverpod` 3.5.0, `go_router` 18.2.0, `dio` 5.11.1, `intl` 0.20.3 e `flutter_localizations` (`flutter_lints` 6 c'era già); controlli di tipo severi; cartelle di DFE-9 con un segnaposto ciascuna; test di avvio; `scripts\verifica.ps1`; `CLAUDE.md` completato; tolto `cupertino_icons` (non usato). Verifica passata | `chore: aggiunge pacchetti, regole di analisi, struttura e script di verifica` |
 | 14/12/2026 | P4 | Confermate DFE-20 … DFE-24. `config.json` e `postazione.json` letti e scritti tramite `AmbientePostazione` (Windows); aggiunto `uuid`. Verifica passata (51 test); nessuna prova a mano, l'app in esecuzione non cambia | `feat(configurazione): aggiunge configurazione e dati della postazione` |
+| 16/12/2026 | P5 | Confermate DFE-25 … DFE-31. Client `dio` con intestazioni e busta degli errori (`ErroreServer`, `ErroreRete`, `ErroreRispostaNonValida`), `ServizioScrittura` con `Operazione` riusata nei ritentativi, formattatore delle date con offset, `tokenSessioneProvider`, ritento di Riverpod disattivato, avvio che legge configurazione e postazione (`lib/avvio.dart`). Tolto il segnaposto `lib/core/api/api.dart`. Verifica passata (105 test); nessuna prova a mano: l'app in esecuzione mostra ancora la finestra provvisoria | `feat(api): aggiunge il livello API, gli errori e il servizio di scrittura` |
