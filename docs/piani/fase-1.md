@@ -7,11 +7,12 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P6 – Indicatore di connessione e blocco (**Da fare**). P5 fatto il 16/12/2026:
-  livello API, errori, scritture e collegamento della configurazione all'avvio in `lib/core/api/`
-  e `lib/avvio.dart`; la verifica passa (105 test).
-- Prossima azione: l'utente fa il commit di P5 e dà il via libera a P6; Claude parte dal passo P6.
-- In attesa dell'utente: commit di P5 e via libera per P6. Prima di P7-bis servono il database
+- Passo corrente: P6 – Indicatore di connessione e blocco (**Da fare**). P5 fatto il 16/12/2026
+  (commit `cbc1a65`): livello API, errori, scritture e collegamento della configurazione
+  all'avvio in `lib/core/api/` e `lib/avvio.dart`; la verifica passa (105 test). Le decisioni di P6
+  (DFE-32 … DFE-35) sono confermate.
+- Prossima azione: in una chat nuova Claude parte dal codice di P6, dalle sue Note per riprendere.
+- In attesa dell'utente: via libera al codice di P6. Prima di P7-bis servono il database
   `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend.
 
 ## Obiettivo e confini
@@ -113,6 +114,10 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-29 | Come si scrivono le date verso l'API | Sempre `±HH:MM`, anche per UTC (`+00:00`, non `Z`), secondi interi; le date ricevute si portano nel fuso del PC. Il cursore `prima_di` del registro si ripassa com'è arrivato. Alt.: `Z` per UTC | Confermata (16/12/2026) | DFE-15 |
 | DFE-30 | Il ritento automatico di Riverpod | Disattivato: `retry: nessunRitento` in `ProviderScope` e `ProviderContainer`, così un errore dell'API si mostra subito e non si ripete di nascosto. Alt.: lasciare il comportamento predefinito (fino a 10 ripetizioni) | Confermata (16/12/2026) | DFE-3 |
 | DFE-31 | In quale passo si collega la configurazione all'avvio? | In P5, come ultima parte: `main()` chiama `avvia(AmbienteWindows.daSistema)` (`lib/avvio.dart`), che legge `config.json` e `postazione.json` e apre l'app con la configurazione nei provider; se un file è sbagliato mostra solo una schermata col messaggio. Alt.: un passo nuovo P6-bis prima di P7 | Confermata (16/12/2026) | DFE-8, DFE-21 |
+| DFE-32 | Che cosa conta come «non collegato»? `GET /stato` risponde 200 `{versione, database: "ok"}` oppure 503 `DATABASE_NON_RAGGIUNGIBILE` | È collegato solo con 200 e il corpo atteso. Rete assente, timeout, 503, qualsiasi altro stato o corpo illeggibile contano come tentativo fallito. Il testo della copertura distingue «Server non raggiungibile» da «Server raggiungibile ma database non raggiungibile». Alt.: contare solo rete e timeout (con il database fermo l'indicatore resterebbe verde e ogni schermata darebbe errore) | Confermata (16/12/2026) | RNF-12, DFE-16, README BE «Indirizzi» |
+| DFE-33 | Stato all'avvio, prima della prima risposta di `/stato` | L'app parte «in verifica» con la copertura già attiva («Mi collego al Server…»); la prima risposta valida la toglie. La regola dei due tentativi falliti di fila vale solo per passare da collegato a non collegato, così un errore isolato durante il lavoro non blocca nessuno. Intervallo sempre di 5 secondi: dalla caduta del Server alla copertura passano da 5 a circa 13 secondi. Alt.: partire «collegato» (per circa 10 secondi si potrebbe provare ad accedere senza Server); intervallo più corto dopo il primo fallimento | Confermata (16/12/2026) | RNF-12, DFE-16, DFE-26 |
+| DFE-34 | Com'è fatta la copertura | Strato sopra il `Navigator`, nel `builder` dell'app: assorbe mouse e tastiera e non cambia pagina, quindi un modulo aperto resta com'è e al ritorno del collegamento si riprende da lì. Mostra il motivo (DFE-32), l'indirizzo del Server preso dalla configurazione (testo selezionabile) e un pulsante «Riprova ora» che fa subito un controllo; sta senza overflow a 150 %. Alt.: sostituire la schermata con una pagina «non collegato» (perde i moduli aperti, contro DFE-16) | Confermata (16/12/2026) | RNF-12, DFE-16, RF-21 |
+| DFE-35 | Indicatore: posizione e uso prima di P8 | Barra sottile in fondo alla finestra, su ogni schermata anche al login: pallino colorato e scritta «Collegato» / «Non collegato» (il colore non è l'unica informazione). In P6 servizio, barra e copertura stanno in `lib/core/connessione/` e si collegano al guscio provvisorio di `lib/avvio.dart`, così si vedono già con il backend acceso o spento; in P8 si spostano nel `builder` di `MaterialApp.router` senza cambiarli. Prova a mano facoltativa: l'utente spegne il backend locale e guarda la copertura. Alt.: indicatore nel menu laterale (non si vede al login); rimandare tutto il collegamento a P8 | Confermata (16/12/2026) | RNF-12, DFE-17 |
 
 ## Passi
 
@@ -222,13 +227,30 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 
 ### P6 – Indicatore di connessione e blocco
 - Stato: Da fare
-- Specifiche: 3, 7.5
-- Cosa: servizio che interroga `GET /stato` (DFE-16), indicatore sempre visibile, copertura che
-  blocca le schermate quando non è collegato e le sblocca al ritorno.
-- File: `lib/core/connessione/`, `test/core/connessione/`.
-- Fatto quando: test con orologio finto su: collegato, un solo tentativo fallito (ancora
-  collegato), due falliti (non collegato), ritorno; la copertura si vede a 150 %.
-- Note per riprendere: —
+- Specifiche: 3, 7.5, RNF-12
+- Cosa: servizio che interroga `GET /stato` ogni 5 secondi con timeout di 3 (DFE-16, DFE-26), senza
+  login e senza ritento; barra con l'indicatore «Collegato» / «Non collegato» in fondo alla finestra;
+  copertura che blocca le schermate quando non è collegato e le sblocca al ritorno. Regole di
+  DFE-32 … DFE-35: collegato solo con 200 e corpo atteso; all'avvio «in verifica» con la copertura
+  attiva; due tentativi falliti di fila per passare a non collegato; copertura sopra il `Navigator`,
+  con motivo, indirizzo del Server e «Riprova ora». Si collega al guscio provvisorio di
+  `lib/avvio.dart`.
+- File: `lib/core/connessione/`, `test/core/connessione/`, `lib/avvio.dart`.
+- Fatto quando: test con orologio finto su: avvio in verifica, collegato, un solo tentativo fallito
+  (ancora collegato), due falliti (non collegato), 503 distinto dalla rete assente, ritorno,
+  «Riprova ora»; la copertura assorbe i tocchi e la tastiera, non perde un modulo aperto e si vede
+  a 150 % senza overflow; la barra c'è su ogni schermata. Prova a mano facoltativa (DFE-35).
+- Note per riprendere (da P5, 16/12/2026):
+  - `ClientApi.chiedi('GET', '/stato', timeout: 3 s, converti: …)` basta: P5 già invia
+    `X-Dispositivo` e non ritenta le letture. Il servizio decide da solo con `ErroreServer` (503),
+    `ErroreRete` e `ErroreRispostaNonValida`; `/stato` non ha `Authorization` da chiudere.
+  - `test/avvio_test.dart` chiama `avvia`: un `Timer` periodico lasciato in sospeso fa fallire i
+    widget test. Il servizio di connessione va sostituibile (provider con override) o il timer
+    va creato da una funzione iniettabile, e `avvia`/`_AppProvvisoria` devono poterlo ricevere nei test.
+  - Il servizio non deve fermarsi quando la sessione finisce (il login lo richiede), e va chiuso
+    insieme al `ProviderScope`.
+  - Per la copertura, i testi sono in italiano, il motivo viene da DFE-32 e l'indirizzo da
+    `configurazioneProvider`.
 
 ### P7 – Accesso: login, primo accesso, uscita
 - Stato: Da fare
@@ -337,3 +359,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 14/12/2026 | P3 | Aggiunti `flutter_riverpod` 3.5.0, `go_router` 18.2.0, `dio` 5.11.1, `intl` 0.20.3 e `flutter_localizations` (`flutter_lints` 6 c'era già); controlli di tipo severi; cartelle di DFE-9 con un segnaposto ciascuna; test di avvio; `scripts\verifica.ps1`; `CLAUDE.md` completato; tolto `cupertino_icons` (non usato). Verifica passata | `chore: aggiunge pacchetti, regole di analisi, struttura e script di verifica` |
 | 14/12/2026 | P4 | Confermate DFE-20 … DFE-24. `config.json` e `postazione.json` letti e scritti tramite `AmbientePostazione` (Windows); aggiunto `uuid`. Verifica passata (51 test); nessuna prova a mano, l'app in esecuzione non cambia | `feat(configurazione): aggiunge configurazione e dati della postazione` |
 | 16/12/2026 | P5 | Confermate DFE-25 … DFE-31. Client `dio` con intestazioni e busta degli errori (`ErroreServer`, `ErroreRete`, `ErroreRispostaNonValida`), `ServizioScrittura` con `Operazione` riusata nei ritentativi, formattatore delle date con offset, `tokenSessioneProvider`, ritento di Riverpod disattivato, avvio che legge configurazione e postazione (`lib/avvio.dart`). Tolto il segnaposto `lib/core/api/api.dart`. Verifica passata (105 test); nessuna prova a mano: l'app in esecuzione mostra ancora la finestra provvisoria | `feat(api): aggiunge il livello API, gli errori e il servizio di scrittura` |
+| 16/12/2026 | P6 | Analizzate e confermate DFE-32 … DFE-35 (che cosa è «non collegato», avvio in verifica, copertura, indicatore e uso prima di P8); riletto `GET /stato` nel backend (200 con `database: "ok"` oppure 503 `DATABASE_NON_RAGGIUNGIBILE`). P6 riscritto con le regole e le note per riprendere. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di P6 sull'indicatore di connessione` |
