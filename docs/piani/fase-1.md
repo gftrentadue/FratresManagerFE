@@ -7,15 +7,15 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P7 – Accesso: login, primo accesso, uscita (**In corso**: codice scritto il
-  18/12/2026 e verifica passata, 231 test; manca la **prova a mano su Windows**). Decisioni
-  DFE-38 … DFE-43 confermate il 18/12/2026. Prova a mano facoltativa di P6 (DFE-35): ancora da fare.
-- Prossima azione: l'utente committa P7 e fa la prova a mano di P7 (elenco in «Fatto quando»);
-  poi si passa a P7-bis o a P8.
-- In attesa dell'utente: commit di P7; esito della prova a mano (login, primo accesso, credenziali
-  errate, «mostra password», Esci, chiusura con la «X», blocco del collegamento sul login). Prima
-  di P7-bis servono il database `fratres_fe_test` (lo crea l'utente, una volta) e il comando di
-  R-2 nel backend.
+- Passo corrente: P8 – Guscio dell'app, ruoli, scala del testo e tastiera (**Da fare**: decisioni
+  da proporre prima del codice). P7 ha il codice committato (`69f902c`, 231 test) ma resta «In
+  corso»: la prova a mano su Windows è rinviata (DFE-44, tabella «Prove a mano in sospeso»).
+- Prossima azione: in una chat nuova Claude parte da P8: legge il passo e presenta le decisioni una
+  per una (prima: se la postazione non ha una scala scelta, vale quella ricevuta al login o il
+  100 %, nota di P4). Poi P9 e P10. P7-bis e P11 aspettano che l'utente sia al PC.
+- In attesa dell'utente: via libera alle decisioni e al codice di P8; più avanti, una sessione al PC
+  con Windows per le prove a mano in sospeso, il database `fratres_fe_test` (lo crea l'utente, una
+  volta) e il comando di R-2 nel backend.
 
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
@@ -128,6 +128,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-41 | Che cosa fa «Esci» | Si legge il token e si chiude subito la sessione locale (l'operatore torna al login senza aspettare); poi `POST /accesso/uscita` con quel token passato **esplicitamente** (parametro nuovo di `ClientApi.chiedi`, che esclude la funzione «sessione non valida»), senza `mantieni_sessione` (DFE-7), un solo tentativo (DFE-26), esito ignorato e nessun errore mostrato. Perché: chiudendo prima e inviando dopo, la richiesta partirebbe senza `Authorization` e il Server non revocherebbe nulla; con un token già non valido il 401 farebbe comparire «La sessione è terminata» dopo un'uscita voluta. Se il Server non risponde il token è comunque già scartato dalla memoria. Il pulsante sta nella pagina provvisoria e passa al menu in P8. Alt.: aspettare la risposta prima di tornare al login (l'operatore resta bloccato se il Server cade); avvisare se l'uscita fallisce | Confermata (18/12/2026) | DFE-7, DFE-26, 7.8 |
 | DFE-42 | Che cosa succede alla chiusura della finestra | `AppLifecycleListener(onExitRequested)` alla radice dell'app: senza sessione, o con il Server non raggiungibile, si esce subito; altrimenti si prova l'uscita con un limite esterno di 3 s (il timeout di `chiedi` vale per ogni fase) e poi `AppExitResponse.exit`. Un solo `Future` condiviso: un secondo clic sulla «X» non fa partire una seconda uscita. **Limiti**: il motore Flutter di Windows avvisa solo per la chiusura dell'ultima finestra («X», Alt+F4), non per spegnimento o disconnessione di Windows, Gestione attività, crash o stop di `flutter run`: in quei casi la sessione resta valida sul Server (il token non scade), ma il token non esiste più da nessuna parte. Da riguardare in P9 e P10: uscita con una scrittura in corso. Da qui, su Linux, si prova solo la logica con un test; la prova sulla finestra è **a mano su Windows**. Alt.: nessuna uscita alla chiusura (contro DFE-7); attesa più lunga | Confermata (18/12/2026) | DFE-7, DFE-26, RNF-15 |
 | DFE-43 | Modulo di login e messaggi | Nome utente (spazi tolti ai lati, al massimo 100 caratteri) e password (mai ritagliata, al massimo 200, nascosta, senza correzione automatica né suggerimenti), con il pulsante **«mostra password»** (anche per nuova password e conferma del primo accesso; la password torna nascosta a ogni invio; raggiungibile con Tab). Invio invia il modulo; il pulsante è disattivato durante la richiesta; campi vuoti bloccati dal client. Dopo `CREDENZIALI_NON_VALIDE` la password si svuota, il nome resta e il focus va alla password. Per i codici del piano e per ogni altro codice si mostra il messaggio del Server in un riquadro sopra il modulo; rete e risposta illeggibile usano i testi di `errore_api.dart`. Suggerimento sotto la password: «Al primo accesso scrivere qui il codice ricevuto». `nome_dispositivo` = nome del computer troncato a 100 code point, `null` se vuoto. Il focus torna al primo campo quando il collegamento ritorna (nota di P6). Mai password o codice in `print`, log o testi di errore; nessun `LogInterceptor` di dio; controller svuotati e chiusi dopo l'esito. Il nome utente non si ricorda tra un avvio e l'altro. «Mostra password» non è nelle Specifiche: va riportato come suggerimento (7.8, RNF-15). Alt.: ricordare l'ultimo nome utente in `postazione.json` (su un PC condiviso lascia scritto chi ha lavorato per ultimo) | Confermata (18/12/2026) | 7.8, RNF-15, DFE-1, DFE-36 |
+| DFE-44 | Che cosa si fa quando l'utente non può provare a mano un passo (lavoro da remoto, senza il PC Windows)? | Il passo con la prova a mano resta «In corso» e la prova va nella tabella «Prove a mano in sospeso»; si prosegue con i passi che non ne dipendono (P8, P9, P10), con i test, i test di widget a 150 % e la rilettura dell'Advisor (Opus) a fine passo. P7-bis (database, comando R-2, `scripts\integrazione.ps1`) e P11 aspettano il PC. Le prove in sospeso si fanno in un'unica sessione prima di P11, che le include. Alt.: fermarsi finché non c'è il PC (nessun rischio nuovo, ma niente avanzamento); segnare «Fatto» senza la prova (contro la regola dei piani) | Confermata (18/12/2026) | README dei piani, «Chi esegue cosa» |
 
 ## Passi
 
@@ -277,8 +278,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     riaccende e la copertura sparisce; con il testo al 150 % nulla si taglia.
 
 ### P7 – Accesso: login, primo accesso, uscita
-- Stato: In corso (codice e test scritti il 18/12/2026, verifica passata; manca la prova a mano su
-  Windows, che non è «Fatto» finché l'utente non ne riporta l'esito)
+- Stato: In corso (codice committato il 18/12/2026 e verifica passata; prova a mano su Windows
+  rinviata, DFE-44: il passo non è «Fatto» finché l'utente non ne riporta l'esito)
 - Specifiche: 7.8, RNF-15; README del backend («Autenticazione», «Errori»)
 - Cosa: router e guscio (DFE-38); sessione e correzione di `ClientApi` (DFE-39); schermata di
   login; primo accesso (DFE-40); uscita (DFE-41); chiusura della finestra (DFE-42); modulo,
@@ -354,6 +355,11 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   sceglie una scala su quel PC, o se nel file c'è un valore non valido (`scalaTesto` vale allora
   100, DFE-23). Da proporre prima del codice: se in quel caso valga la scala ricevuta al login
   (DFE-14 dice solo che il valore della postazione prevale).
+- Note per riprendere (18/12/2026): il router e il guscio di connessione ci sono già (`lib/app.dart`, DFE-38):
+  P8 mette tema, menu e scala sopra di essi. `Sessione.scalaTesto` (già riportata a 100 se fuori
+  dai livelli) e `Sessione.ruolo` sono pronti in `sessioneProvider`. Estendere `destinazione()` alle
+  pagine del menu. `MaterialApp` non ha ancora la localizzazione italiana (DFE-15). Il gestionale non
+  si può provare a mano in questa chat: vale DFE-44 (test di widget a 150 %, rilettura dell'Advisor).
 
 ### P9 – Utenze
 - Stato: Da fare
@@ -390,9 +396,22 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   mano completa contro il backend locale (elenco dei passaggi nel README, uno per funzione e per
   ruolo), piano e tabella delle fasi allineati, **Richieste al backend** riportate all'utente.
 - File: `README.md`, `docs/piani/`.
-- Fatto quando: `.\scripts\verifica.ps1`, eseguita da Claude, passa, passa anche
+- Fatto quando: le «Prove a mano in sospeso» sono tutte fatte; `.\scripts\verifica.ps1`, eseguita da Claude, passa, passa anche
   `.\scripts\integrazione.ps1` e l'utente riporta la prova a mano completata; merge in `develop` proposto.
 - Note per riprendere: —
+
+## Prove a mano in sospeso
+Da fare in un'unica sessione al PC Windows, con `flutter run -d windows` contro il backend locale e
+un'utenza sintetica creata dal comando di amministrazione (DFE-44). L'utente descrive l'esito.
+
+| Passo | Prova | Stato |
+|---|---|---|
+| P6 (facoltativa, DFE-35) | Spegnere il backend locale: compare la copertura con il motivo e «Riprova ora»; riaccenderlo: sparisce e si riprende da dove si era | Da fare |
+| P7 | Login, credenziali errate (messaggio, nome rimasto, password svuotata, fuoco sulla password), «mostra password», blocco dell'utenza dopo troppi tentativi | Da fare |
+| P7 | Primo accesso: nome utente e codice nel login, scelta della password (due password diverse, password debole), ingresso senza secondo login, «Indietro» | Da fare |
+| P7 | «Esci» e ritorno al login; chiusura con la «X» e con Alt+F4: il Server registra l'uscita (DFE-42); chiusura con il Server spento | Da fare |
+| P7 | Collegamento interrotto sulla schermata di login e ritorno: il fuoco va al nome utente; Tab e Invio (Invio sul nome utente passa alla password: confermare se va bene) | Da fare |
+| P7 | Disattivare l'utenza da un altro accesso mentre l'utente lavora: al primo errore torna al login con «La sessione è terminata: …» | Da fare |
 
 ## Richieste al backend
 Non si modificano file del backend da questo piano: l'utente decide se e dove portarle.
@@ -418,3 +437,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 16/12/2026 | P6 | Aggiunte DFE-36 (terzo testo per le risposte inattese) e DFE-37 (chiusa: `GET /stato` non controlla il dispositivo, letto nel backend). Servizio di connessione, barra e copertura in `lib/core/connessione/`, collegati al guscio provvisorio; `avvia` accetta `sostituzioni` per i test; `ServerFinto` con `Attende` e `accoda`. Verifica passata (136 test, fatta con i comandi di `scripts/verifica.ps1` perché qui non c'è PowerShell); prova a mano facoltativa non ancora fatta | `feat(connessione): aggiunge indicatore di collegamento e copertura` |
 | 18/12/2026 | P7 | Letti README del backend («Autenticazione», «Errori»), `accesso.py` e Specifiche 7.8; parere dell'Advisor (Opus) sulla bozza. Confermate DFE-38 … DFE-43 (router in P7, sessione con correzione del 401 tardivo, primo accesso, uscita con token esplicito, chiusura della finestra e suoi limiti, modulo con «mostra password»). P7 riscritto con criteri e note per riprendere; P8 allineato. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di P7 sull'accesso` |
 | 18/12/2026 | P7 | Router e guscio in `lib/app.dart` (DFE-38); sessione e correzione di `ClientApi` (token usato dalla richiesta, `tokenEsplicito`; DFE-39); login, primo accesso, «mostra password» e messaggi (DFE-40, DFE-43); uscita (DFE-41); uscita alla chiusura della finestra (DFE-42). Verifica passata con i comandi di `scripts/verifica.ps1` (qui non c'è PowerShell): 231 test, nessuna segnalazione. Rilettura dell'Advisor (Opus) e correzioni: uscita condivisa solo se non si è rientrati, fuoco alla nuova password, password nascosta a ogni invio, percorsi sconosciuti, riquadro d'errore non selezionabile. Prova a mano su Windows ancora da fare; P7 resta «In corso» | `feat(accesso): aggiunge login, primo accesso, uscita e protezione delle pagine` |
+| 18/12/2026 | P7 | Commit del codice di P7 (`69f902c`). Confermata DFE-44: lavoro da remoto, prove a mano rinviate (tabella «Prove a mano in sospeso»), si prosegue con P8, P9 e P10; P7 resta «In corso». Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): rinvia le prove a mano e prepara P8` |
