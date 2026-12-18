@@ -11,6 +11,7 @@ import 'core/api/sessione.dart';
 import 'core/connessione/copertura_connessione.dart';
 import 'core/connessione/servizio_connessione.dart';
 import 'core/connessione/stato_connessione.dart';
+import 'core/navigazione/conferma_chiusura.dart';
 import 'core/navigazione/guscio_app.dart';
 import 'core/navigazione/pagine.dart';
 import 'core/navigazione/voci_menu.dart';
@@ -22,6 +23,7 @@ import 'features/accesso/dati/servizio_accesso.dart';
 import 'features/accesso/dominio/primo_accesso_in_corso.dart';
 import 'features/accesso/interfaccia/schermata_login.dart';
 import 'features/accesso/interfaccia/schermata_primo_accesso.dart';
+import 'features/utenze/interfaccia/pagina_utenze.dart';
 
 const percorsoAccesso = '/accesso';
 const percorsoPrimoAccesso = '/accesso/primo';
@@ -80,8 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: percorsoUtenze,
-            builder: (context, stato) =>
-                const PaginaInPreparazione(titolo: 'Utenze'),
+            builder: (context, stato) => const PaginaUtenze(),
           ),
           GoRoute(
             path: percorsoRegistro,
@@ -116,6 +117,7 @@ class App extends ConsumerStatefulWidget {
 
 class _StatoApp extends ConsumerState<App> {
   late final AppLifecycleListener _ascoltoChiusura;
+  bool _chiedeConferma = false;
 
   @override
   void initState() {
@@ -161,6 +163,27 @@ class _StatoApp extends ConsumerState<App> {
 
   /// Prima di chiudere si prova l'uscita, al massimo [limiteUscita] (DFE-42).
   Future<AppExitResponse> _chiusura() async {
+    // Con una scrittura in volo si chiede conferma (DFE-42). Una sola domanda
+    // alla volta: un secondo clic sulla «X» non ne apre un'altra.
+    if (_chiedeConferma) return AppExitResponse.cancel;
+    _chiedeConferma = true;
+    final bool procedi;
+    try {
+      procedi = await confermaSeScritturaInCorso(
+        scritture: ref.read(scrittureInCorsoProvider),
+        contesto: ref
+            .read(routerProvider)
+            .routerDelegate
+            .navigatorKey
+            .currentState
+            ?.overlay
+            ?.context,
+        uscita: false,
+      );
+    } finally {
+      _chiedeConferma = false;
+    }
+    if (!procedi) return AppExitResponse.cancel;
     await ref
         .read(servizioAccessoProvider.notifier)
         .uscitaPerChiusura(

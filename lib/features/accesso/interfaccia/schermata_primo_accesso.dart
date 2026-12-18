@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../dati/servizio_accesso.dart';
 import 'campo_password.dart';
 import 'contenitore_accesso.dart';
-import 'riquadro_messaggio.dart';
+import '../../../core/interfaccia/riquadro_messaggio.dart';
 
 /// La scelta della prima password, dopo il 409 `PRIMO_ACCESSO_RICHIESTO`
 /// (DFE-40). Il codice è già stato scritto nel login e sta in memoria.

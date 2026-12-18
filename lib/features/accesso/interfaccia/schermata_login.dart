@@ -8,7 +8,7 @@ import '../../../core/connessione/stato_connessione.dart';
 import '../dati/servizio_accesso.dart';
 import 'campo_password.dart';
 import 'contenitore_accesso.dart';
-import 'riquadro_messaggio.dart';
+import '../../../core/interfaccia/riquadro_messaggio.dart';
 
 /// Il login (DFE-43). Al primo accesso il codice ricevuto si scrive nel campo
 /// password: il Server risponde 409 e si apre la schermata della nuova

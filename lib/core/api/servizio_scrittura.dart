@@ -4,6 +4,7 @@ import 'client_api.dart';
 import 'data_api.dart';
 import 'errore_api.dart';
 import 'operazione.dart';
+import 'scritture_in_corso.dart';
 
 /// Avviso di una scrittura riuscita: si mostra come informazione, non come
 /// errore (README del backend, «Scritture»).
@@ -66,7 +67,9 @@ class ServizioScrittura {
     Future<void> Function(Duration)? attendi,
     this.attese = const [Duration(seconds: 1), Duration(seconds: 3)],
     Uuid? uuid,
-  }) : _orologio = orologio ?? DateTime.now,
+    ScrittureInCorso? inCorso,
+  }) : _inCorso = inCorso ?? ScrittureInCorso(),
+       _orologio = orologio ?? DateTime.now,
        _attendi = attendi ?? _pausa,
        _uuid = uuid ?? const Uuid();
 
@@ -74,6 +77,7 @@ class ServizioScrittura {
   final Orologio _orologio;
   final Future<void> Function(Duration) _attendi;
   final Uuid _uuid;
+  final ScrittureInCorso _inCorso;
 
   /// Le pause tra un tentativo e il successivo: due pause, tre tentativi.
   final List<Duration> attese;
@@ -93,6 +97,22 @@ class ServizioScrittura {
     String percorso, {
     required Operazione operazione,
     Map<String, Object?> corpo = const {},
+    int? versione,
+  }) => _inCorso.segui(
+    () => _esegui(
+      metodo,
+      percorso,
+      operazione: operazione,
+      corpo: corpo,
+      versione: versione,
+    ),
+  );
+
+  Future<RispostaScrittura> _esegui(
+    String metodo,
+    String percorso, {
+    required Operazione operazione,
+    required Map<String, Object?> corpo,
     int? versione,
   }) async {
     final completo = <String, Object?>{

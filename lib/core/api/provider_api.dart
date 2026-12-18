@@ -5,6 +5,7 @@ import '../configurazione/configurazione.dart';
 import '../configurazione/postazione.dart';
 import 'client_api.dart';
 import 'errore_api.dart';
+import 'scritture_in_corso.dart';
 import 'servizio_scrittura.dart';
 import 'sessione.dart';
 
@@ -87,6 +88,14 @@ final clientApiProvider = Provider<ClientApi>((ref) {
   return client;
 });
 
+/// Le scritture in volo, per la conferma prima di chiudere o uscire (DFE-42).
+final scrittureInCorsoProvider = Provider<ScrittureInCorso>(
+  (ref) => ScrittureInCorso(),
+);
+
 final servizioScritturaProvider = Provider<ServizioScrittura>(
-  (ref) => ServizioScrittura(ref.watch(clientApiProvider)),
+  (ref) => ServizioScrittura(
+    ref.watch(clientApiProvider),
+    inCorso: ref.watch(scrittureInCorsoProvider),
+  ),
 );

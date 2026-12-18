@@ -5,11 +5,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/accesso/dati/servizio_accesso.dart';
 import '../api/provider_api.dart';
+import 'conferma_chiusura.dart';
 
 /// Chi è collegato e il pulsante «Esci» (DFE-41, DFE-51). Sta in fondo al
 /// menu laterale, o nella pagina di chi non ha funzioni.
 class BloccoUtente extends ConsumerWidget {
   const BloccoUtente({super.key});
+
+  Future<void> _esci(BuildContext context, WidgetRef ref) async {
+    final procedi = await confermaSeScritturaInCorso(
+      scritture: ref.read(scrittureInCorsoProvider),
+      contesto: context,
+      uscita: true,
+    );
+    if (procedi) await ref.read(servizioAccessoProvider.notifier).esci();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,8 +36,7 @@ class BloccoUtente extends ConsumerWidget {
           Text(sessione.ruolo.etichetta, style: tema.textTheme.bodySmall),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: () =>
-                unawaited(ref.read(servizioAccessoProvider.notifier).esci()),
+            onPressed: () => unawaited(_esci(context, ref)),
             child: const Text('Esci'),
           ),
         ],

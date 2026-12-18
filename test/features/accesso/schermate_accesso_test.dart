@@ -604,7 +604,7 @@ void main() {
     ) async {
       final s = server({
         login: [Risponde.json(rispostaAccesso(token: 'abc'))],
-        'GET /utenti': [
+        'GET /registro': [
           Risponde.errore(
             403,
             'DISPOSITIVO_REVOCATO',
@@ -615,10 +615,11 @@ void main() {
       final c = await apriApp(tester, s);
       await accediDalModulo(tester);
 
+      // Una richiesta qualsiasi: la pagina Utenze (P9) legge già `/utenti` da sola.
       final fallita = expectLater(
         c
             .read(clientApiProvider)
-            .chiedi<Object?>('GET', '/utenti', converti: (j) => j),
+            .chiedi<Object?>('GET', '/registro', converti: (j) => j),
         throwsA(anything),
       );
       await lascia(tester);

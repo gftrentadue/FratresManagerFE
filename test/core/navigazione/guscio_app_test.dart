@@ -234,12 +234,9 @@ void main() {
       });
     }
 
-    for (final percorso in [
-      percorsoUtenze,
-      percorsoRegistro,
-      percorsoDispositivi,
-    ]) {
-      testWidgets('la pagina $percorso', (tester) async {
+    // La pagina Utenze (P9) ha le sue prove a 150 % in `pagina_utenze_test`.
+    for (final percorso in [percorsoRegistro, percorsoDispositivi]) {
+      testWidgets('la pagina segnaposto $percorso', (tester) async {
         final c = await entraComeRuolo(
           tester,
           'AMMINISTRATORE_SISTEMA',

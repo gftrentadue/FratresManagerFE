@@ -7,16 +7,14 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P9 – Utenze (**Da fare**: decisioni DFE-54 … DFE-60 confermate il 18/12/2026; il codice
-  aspetta il via libera esplicito dell'utente). P8 ha il codice committato (`deabe4f`, 305 test) ma resta «In corso»
-  per la prova a mano su Windows (DFE-44), come P7.
-- Prossima azione: l'utente dà il via libera al codice di P9; Claude lo scrive nell'ordine del passo, lancia la
-  verifica, chiede la rilettura dell'Advisor (Opus) e propone il commit. Poi P10. P7-bis e P11 aspettano che l'utente
-  sia al PC.
-- In attesa dell'utente: via libera al codice di P9; il commit del piano aggiornato; più avanti, una sessione al PC
-  con Windows per le prove a mano in sospeso, il database `fratres_fe_test` (lo crea l'utente, una volta) e il
-  comando di R-2 nel backend. Il branch `feature/fase_7` del backend non è ancora in `develop`: l'utente lo
-  verifica in locale.
+- Passo corrente: P9 – Utenze (**In corso**: codice scritto il 18/12/2026, verifica passata con 393 test, rilettura
+  dell'Advisor (Opus) corretta, contratto riletto sul backend, sei decisioni confermate e applicate; resta la prova a mano
+  su Windows, DFE-44). P8 ha il codice committato (`deabe4f`) ma resta «In corso» per la prova a mano, come P7.
+- Prossima azione: l'utente committa P9; poi Claude propone P10 (dispositivi e registro) come proposta in chat e, dopo la
+  conferma delle sue decisioni, la scrive. P7-bis e P11 aspettano che l'utente sia al PC.
+- In attesa dell'utente: il commit del codice di P9 e del piano; più avanti, una sessione al PC con Windows per le prove
+  a mano in sospeso, il database `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend. Il
+  branch `feature/fase_7` del backend non è ancora in `develop`: l'utente lo verifica in locale.
 
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
@@ -94,7 +92,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-6 | Modelli e serializzazione | Classi Dart 3 immutabili scritte a mano con `fromJson`/`toJson`; nessun `freezed`, `json_serializable`, `build_runner`. Alt.: `freezed` (meno codice, ma ogni modifica ai modelli richiede che l'utente lanci `dart run build_runner`) | Confermata (14/12/2026) | vincolo |
 | DFE-7 | Il token resta tra un riavvio e l'altro? Il token non scade e dà accesso a dati sanitari; le postazioni di sede sono condivise tra volontari; le Specifiche escludono il blocco per inattività (RNF-15), non dicono nulla sul riavvio | **Token solo in memoria**: a ogni avvio dell'app si rifà il login. Niente archivio protetto, una dipendenza in meno. Alla chiusura della finestra l'app prova a fare l'uscita. In FE-1 non si invia mai `mantieni_sessione` e non si salva `credenziale_offline`. Alt.: token in `flutter_secure_storage` (Credential Manager di Windows), l'app si riapre già collegata | Confermata (14/12/2026) | RNF-15, 7.8 |
 | DFE-8 | Configurazione e dati della postazione | Due file JSON in `%LOCALAPPDATA%\FratresManager\` (per utente di Windows ma **non** nel profilo che si sposta con l'utente da un PC all'altro): `config.json` (indirizzo dell'API; in sviluppo se manca vale `http://127.0.0.1:8000/api/v1`; lo scrive chi installa) e `postazione.json` (UUID del dispositivo generato al primo avvio e conservato, ultima scala del testo, nome del computer). L'UUID identifica il **PC**, che l'amministratore registra come «sede» e può revocare (D2-3, D2-12): un profilo itinerante lo porterebbe su un'altra macchina. L'indirizzo `http://` si accetta solo verso `localhost` e `127.0.0.1` (RNF-07); negli altri casi l'app lo rifiuta con un messaggio chiaro. I PC della sede hanno un solo account Windows (confermato il 14/12/2026). Alt.: `%PROGRAMDATA%`, utile solo con più account; file accanto all'eseguibile; `--dart-define` (richiede una compilazione per installazione, contro «file di configurazione» di 7.2) | Confermata (14/12/2026) | 7.2, D-309, D2-3 |
-| DFE-9 | Struttura delle cartelle | Per funzione: `lib/core/` (configurazione, API, errori, tema, scala, connessione, navigazione), `lib/features/<area>/` (accesso, utenze, dispositivi, registro) ognuna con `dati/` (repository), `dominio/` (modelli), `interfaccia/` (schermate); nomi in italiano come le Specifiche (`donatore`, `giornata`, `prenotazione`). Alt.: per livelli (`models/`, `services/`, `screens/`) | Confermata (14/12/2026); aggiunta `navigazione/` con DFE-51 (18/12/2026) | convenzioni BE |
+| DFE-9 | Struttura delle cartelle | Per funzione: `lib/core/` (configurazione, API, errori, tema, scala, connessione, interfaccia, navigazione), `lib/features/<area>/` (accesso, utenze, dispositivi, registro) ognuna con `dati/` (repository), `dominio/` (modelli), `interfaccia/` (schermate); nomi in italiano come le Specifiche (`donatore`, `giornata`, `prenotazione`). Alt.: per livelli (`models/`, `services/`, `screens/`) | Confermata (14/12/2026); aggiunta `navigazione/` con DFE-51 e `interfaccia/` (widget comuni) con P9 (18/12/2026) | convenzioni BE |
 | DFE-10 | Che cosa si predispone ora per il lavoro senza rete? | Solo due punti di appoggio: (a) ogni funzione legge e scrive tramite un'interfaccia `Repository` oggi realizzata dall'API; (b) tutte le scritture passano da un unico `ServizioScrittura` che crea `X-Operazione` e `ora_modifica`, e ripete la richiesta con lo **stesso** UUID dopo un errore di rete o un timeout, senza coda salvata. Nessun SQLite, nessun `GET /modifiche`. Alt.: niente predisposizione (più semplice, ma la fase FE-5 toccherebbe ogni schermata) | Confermata (14/12/2026) | 7.5, D2-4 |
 | DFE-11 | Come si prova il client? | `flutter test`: prove su modelli, livello API (con un server finto scritto a mano come adattatore di `dio`, senza pacchetti in più) e schermate (widget test). Prova della scala: ogni schermata si apre a 150 % (`TextScaler.linear(1.5)`, finestra 1280×720) e il test fallisce se c'è un overflow. In più una **prova a mano** per fase, contro il backend locale con i dati di sviluppo, scritta nel passo di chiusura, che controlla anche i testi troncati. Alt.: `integration_test` automatico contro il backend (richiede database e API avviati dal test: oltre FE-1) | Confermata (14/12/2026) | RF-21, RNF-10 |
 | DFE-12 | Quale verifica completa? | `scripts\verifica.ps1` del client, scritto ed eseguito da Claude (può lanciarlo anche l'utente): `flutter pub get`, `dart format .` (riscrive i file e ne elenca i cambiati, che vanno nello stesso commit), `flutter analyze`, `flutter test`. Regole di analisi: `flutter_lints` più `strict-casts`, `strict-inference`, `strict-raw-types`. Alt.: la verifica controlla soltanto la formattazione (`dart format --set-exit-if-changed .`, come `ruff format --check` del backend) e Claude formatta prima di lanciarla | Confermata (14/12/2026) | CLAUDE.md BE |
@@ -412,8 +410,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     nuovo login → valore ricevuto).
 
 ### P9 – Utenze
-- Stato: Da fare (decisioni DFE-54 … DFE-60 confermate il 18/12/2026; il codice aspetta il via libera
-  esplicito dell'utente)
+- Stato: In corso (codice e prove automatiche finiti il 18/12/2026; manca la prova a mano su Windows, DFE-44: il
+  passo non è «Fatto» finché l'utente non ne riporta l'esito)
 - Specifiche: 7.7, 7.8; README del backend, branch `feature/fase_7` («Indirizzi»: `/utenti`; «Scritture»;
   «Per chi amministra»); contratto letto in `src/fratres/api/rotte/utenti.py`
 - Cosa: pagina Utenze nel guscio di P8 (DFE-54: elenco, ricerca, stato, finestra «Utenza»); azioni per ruolo e
@@ -432,6 +430,47 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     `X-Operazione`, risposta con `codice_primo_accesso`). Tutte le altre scritture: `X-Operazione`, `ora_modifica`.
   - L'utente di sistema non compare mai nell'elenco. Il nome utente lo calcola il Server.
   - Il codice non va in provider, log, `print` né errori; test solo con valori sintetici.
+  - **Fatto** (18/12/2026): `lib/features/utenze/` con `dominio/` (`Utenza` e stato, `azioniConsentite`,
+    `ruoliAssegnabili`, `controllaNomeUtenza`, `CodicePrimoAccesso` che non stampa mai il valore), `dati/`
+    (`RepositoryUtenze` e `RepositoryUtenzeApi`, `ElencoUtenze` con `StatoElenco`, `InvioScrittura`: tiene
+    l'`Operazione` finché l'esito è incerto o il Server chiede conferma, la scarta dopo un errore chiaro) e
+    `interfaccia/` (pagina con elenco, ricerca e interruttore; finestre «Utenza», creazione/modifica, conferma, codice;
+    `FinestraProtetta` chiude le finestre se la sessione finisce). Rotta `/utenze` in `lib/app.dart`; il segnaposto resta
+    per `/registro` e `/dispositivi`. Prove: 88 test nuovi in `test/features/utenze/` (DFE-60), tutta la verifica passa
+    (393 test, nessuna segnalazione).
+  - **Scelte di dettaglio** non scritte nelle decisioni (nel segno di DFE-54 … DFE-59): campi bloccati dopo un esito
+    incerto o un `LAVORO_IN_SOSPESO` (cambiare i dati con la stessa operazione sarebbe sbagliato); dopo un errore chiaro
+    del Server i dati si correggono e parte un'operazione nuova; dopo «Annulla» da una finestra si torna all'elenco, non
+    alla finestra «Utenza»; «Procedi comunque» e «Riprova» sono lo stesso pulsante in due momenti; le disattivazioni e le
+    reimpostazioni mandano sempre `conferma_lavoro_in_sospeso` (false al primo invio); il codice si genera appena si apre
+    la finestra (offerta, o «Genera codice» nella finestra «Utenza»).
+  - **Contratto verificato** sul README e su `utenti.py` del backend (`feature/fase_7`, `0d85ef9`, 18/12/2026): la
+    risposta di `POST /utenti` è solo `{id, versione}` (il nome utente si ricava dall'elenco riletto: già così);
+    `codice-primo-accesso` non vuole corpo e fa salire la `versione` (il client rilegge); `riattivazione` non ha
+    `conferma_lavoro_in_sospeso` (l'invio la rifiuterebbe: già così); `dettagli` di `LAVORO_IN_SOSPESO` sono
+    `dispositivo` (nome), `operazioni` (intero o `null` se non si sa) e `silenzioso` (nessun battito da più di 5 minuti);
+    un errore annulla la transazione, anche la prenotazione dell'UUID, quindi un'operazione rifiutata si può rimandare con
+    la stessa `X-Operazione`; il README ritenta con la stessa operazione anche dopo un 503 o un 5xx. Codici del codice di
+    primo accesso: 409 `UTENZA_DISATTIVATA` e `PASSWORD_GIA_IMPOSTATA`.
+  - **Rilettura dell'Advisor (Opus)**, corretto: «Riprova» dopo «Procedi comunque» ripete la conferma con la stessa
+    operazione; Esc e clic fuori non chiudono una finestra di scrittura durante l'invio né con un'operazione aperta;
+    chiudendo dopo un esito incerto l'elenco si rilegge con «Non so se l'operazione è stata registrata: controlla
+    l'elenco» (niente doppioni); `FinestraProtetta` chiude anche una finestra aperta a sessione già finita e la pagina non
+    ne apre dopo un 401 nella rilettura; «Procedi comunque» non compare per la riattivazione; i messaggi della pagina si
+    azzerano a ogni nuova scrittura.
+  - **Decisioni confermate dopo la rilettura (18/12/2026) e applicate**: (1) un 5xx tiene l'operazione e dice «Non so
+    se…», come il README del backend per la coda; per il codice (DFE-59) un 5xx dice «Non so se il codice è stato
+    generato»; (2) la conferma di `LAVORO_IN_SOSPESO` mostra anche `silenzioso` («Il PC non si collega da più di 5 minuti:
+    potrebbe avere lavoro non inviato»); (3) alla chiusura della finestra del codice gli appunti si svuotano se contengono
+    ancora il codice copiato (DFE-59); (4) il ruolo di una nuova utenza non ha un valore iniziale e va scelto (DFE-56);
+    (5) `RiquadroMessaggio` sta in `lib/core/interfaccia/` (DFE-9, `CLAUDE.md` aggiornato); (6) DFE-42: con una scrittura
+    in volo (`ScrittureInCorso` in `core/api/`, contate da `ServizioScrittura` e dalla richiesta del codice) la «X» e «Esci»
+    chiedono «C'è un'operazione in corso: chiudere comunque?» (`conferma_chiusura.dart`); «Resta» annulla. Dalle finestre di
+    scrittura «Esci» non è raggiungibile (la finestra è modale): la domanda serve soprattutto alla «X».
+  - **Da vedere alla prova a mano**: tabella a 150 % (colonne e a capo dei testi), Tab sulla riga e Invio, Esc nella
+    finestra del codice, «Copia» negli appunti di Windows, spaziatura e carattere del codice (`Consolas`).
+  - Non provato: due PC che modificano la stessa utenza (solo con il Server finto); finestra del codice con la chiusura
+    della finestra dell'app (la «X» a codice aperto: il codice si perde, come previsto).
 
 ### P10 – Dispositivi e registro delle modifiche
 - Stato: Da fare
@@ -472,6 +511,10 @@ un'utenza sintetica creata dal comando di amministrazione (DFE-44). L'utente des
 | P8 | Ctrl +, Ctrl −, Ctrl 0 (DFE-48) sulla tastiera italiana, su un'americana se c'è e sul tastierino numerico; anche con la copertura «Non collegato» attiva; Ctrl+AltGr non scatta; Tab e Invio al login nel guscio nuovo | Da fare |
 | P8 | Pulsanti A− e A+ con il mouse (anche sotto la copertura); aspetto del tema (colori, densità) e nessun testo tagliato a 150 % su ogni schermata e per ogni ruolo | Da fare |
 | P8 | Con il backend locale su `feature/fase_7`: cambiare la scala, uscire, rientrare e ritrovarla; un altro utente non la vede; «Esci» riporta a 100 %; con il backend spento compare l'avviso nella barra e sparisce al ritorno | Da fare |
+| P9 | Con il backend locale su `feature/fase_7`: creare un'utenza (il nome utente lo sceglie il Server), generare il codice, primo accesso da un'altra finestra o PC, disattivare, riattivare, reimpostare la password (conferme con le conseguenze scritte) | Da fare |
+| P9 | Pagina Utenze: ricerca, interruttore «Mostra le disattivate», tabella a 150 % (nomi lunghi), Tab su una riga e Invio, Esc e clic fuori dalla finestra del codice (non si chiude), «Copia» e incolla in un altro programma, aspetto del codice | Da fare |
+| P9 | Appunti di Windows: dopo «Copia» e «Ho consegnato il codice» il codice non si incolla più; la «X» con una scrittura in corso (backend lento) chiede «C'è un'operazione in corso» e «Resta» annulla | Da fare |
+| P9 | Conflitto tra due PC (stessa utenza modificata da due operatori: avviso e elenco riletto) e «Riprova» con il backend spento a metà di una modifica | Da fare |
 
 ## Richieste al backend
 Non si modificano file del backend da questo piano: l'utente decide se e dove portarle.
@@ -500,4 +543,5 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 18/12/2026 | P7 | Commit del codice di P7 (`69f902c`). Confermata DFE-44: lavoro da remoto, prove a mano rinviate (tabella «Prove a mano in sospeso»), si prosegue con P8, P9 e P10; P7 resta «In corso». Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): rinvia le prove a mano e prepara P8` |
 | 18/12/2026 | P8 | `git fetch` e allineamento di `feature/fase_1` (P5 … P7). Letto il contratto del backend su `feature/fase_7` (`PUT /accesso/scala-testo`) e le Specifiche (RNF-13, 7.7); parere dell'Advisor (Opus) sulla bozza. Confermate DFE-45 … DFE-53 (scala dell'utente salvata sul Server, applicazione, scorciatoie, selettore, voci di menu con L2, guscio e rotte, tema con colori in un solo file, prove); DFE-14 superata, R-1 risolta nel branch del backend. P8 riscritto con criteri e note per riprendere. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di P8 su scala, menu e tema` |
 | 18/12/2026 | P8 | Codice di P8 (DFE-45 … DFE-52): scala dell'utente con salvataggio sul Server, scorciatoie e selettore, guscio con menu per ruolo, tema e colori in `colori.dart`, `Postazione` senza scala; cartella `navigazione/` (DFE-9 e `CLAUDE.md` aggiornati). Prove di DFE-53 (304 test), verifica passata; rilettura dell'Advisor (Opus): corretti la chiusura della finestra con PUT lento e «Esci» con un invio in volo, tre limiti noti in nota di P8. Prova a mano su Windows in sospeso (DFE-44) | proposto in chat |
-| 18/12/2026 | P9 | Letti il contratto di `/utenti` nel backend (`feature/fase_7`) e le Specifiche 7.8. Confermate DFE-54 … DFE-60 (pagina e stato, azioni per ruolo, creazione e modifica, letture e conflitti, conferme e `LAVORO_IN_SOSPESO`, codice di primo accesso, prove). Nessun codice | proposto in chat |
+| 18/12/2026 | P9 | Letti il contratto di `/utenti` nel backend (`feature/fase_7`) e le Specifiche 7.8. Confermate DFE-54 … DFE-60 (pagina e stato, azioni per ruolo, creazione e modifica, letture e conflitti, conferme e `LAVORO_IN_SOSPESO`, codice di primo accesso, prove). Nessun codice | `docs(piani): conferma le decisioni di P9 sulle utenze` |
+| 18/12/2026 | P9 | `git fetch`: nessun aggiornamento (arriva solo `origin/develop`, indietro rispetto al branch). Codice di P9 (DFE-54 … DFE-60): pagina Utenze, finestre di dettaglio, creazione/modifica, conferme, codice di primo accesso; `InvioScrittura` per operazione, «Riprova» e `LAVORO_IN_SOSPESO`. Prove (88 test nuovi), verifica passata con i comandi di `scripts/verifica.ps1` (qui non c'è PowerShell): 393 test, nessuna segnalazione. Rilettura dell'Advisor (Opus) e correzioni; collegato il repository del backend (`feature/fase_7`) e riletto il contratto di `/utenti`; confermate e applicate sei decisioni (5xx incerto, `silenzioso`, appunti, ruolo obbligatorio, `RiquadroMessaggio` in `core`, conferma alla chiusura con scrittura in corso). Prova a mano su Windows in sospeso (DFE-44) | `feat(utenze): aggiunge la gestione delle utenze` |
