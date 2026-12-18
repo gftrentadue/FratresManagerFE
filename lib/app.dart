@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,13 @@ import 'core/api/sessione.dart';
 import 'core/connessione/copertura_connessione.dart';
 import 'core/connessione/servizio_connessione.dart';
 import 'core/connessione/stato_connessione.dart';
+import 'core/navigazione/guscio_app.dart';
+import 'core/navigazione/pagine.dart';
+import 'core/navigazione/voci_menu.dart';
+import 'core/scala/scorciatoie_scala.dart';
+import 'core/scala/selettore_scala.dart';
+import 'core/scala/servizio_scala.dart';
+import 'core/tema/tema.dart';
 import 'features/accesso/dati/servizio_accesso.dart';
 import 'features/accesso/dominio/primo_accesso_in_corso.dart';
 import 'features/accesso/interfaccia/schermata_login.dart';
@@ -17,21 +25,20 @@ import 'features/accesso/interfaccia/schermata_primo_accesso.dart';
 
 const percorsoAccesso = '/accesso';
 const percorsoPrimoAccesso = '/accesso/primo';
-const percorsoPrincipale = '/';
 
-/// Dove mandare chi chiede [dove] (DFE-38), o `null` se può restare.
+/// Dove mandare chi chiede [dove] (DFE-38, DFE-51), o `null` se può restare.
 ///
-/// Senza sessione si vede solo l'accesso (e, dopo il 409, la scelta della
-/// password); con la sessione, le pagine protette.
+/// Senza sessione ([ruolo] `null`) si vede solo l'accesso (e, dopo il 409, la
+/// scelta della password). Con la sessione, solo le pagine del ruolo: ogni
+/// altro percorso, anche sconosciuto, porta **direttamente** alla prima voce
+/// del ruolo, senza passare da altre pagine.
 String? destinazione({
   required String dove,
-  required bool conSessione,
+  required Ruolo? ruolo,
   required bool primoAccessoInCorso,
 }) {
-  if (conSessione) {
-    // Per ora l'unica pagina protetta è la principale: ogni altro percorso,
-    // anche sconosciuto, ci porta lì. P8 aggiunge le pagine del menu.
-    return dove == percorsoPrincipale ? null : percorsoPrincipale;
+  if (ruolo != null) {
+    return percorsoPermesso(ruolo, dove) ? null : percorsoIniziale(ruolo);
   }
   final voluta = primoAccessoInCorso ? percorsoPrimoAccesso : percorsoAccesso;
   return dove == voluta ? null : voluta;
@@ -47,11 +54,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     (_, _) => cambiato.value++,
   );
   final router = GoRouter(
-    initialLocation: percorsoPrincipale,
+    initialLocation: percorsoNessunaFunzione,
     refreshListenable: cambiato,
     redirect: (context, stato) => destinazione(
       dove: stato.uri.path,
-      conSessione: ref.read(sessioneProvider) != null,
+      ruolo: ref.read(sessioneProvider)?.ruolo,
       primoAccessoInCorso: ref.read(primoAccessoProvider) != null,
     ),
     routes: [
@@ -63,9 +70,30 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: percorsoPrimoAccesso,
         builder: (context, stato) => const SchermataPrimoAccesso(),
       ),
-      GoRoute(
-        path: percorsoPrincipale,
-        builder: (context, stato) => const _PaginaProvvisoria(),
+      ShellRoute(
+        builder: (context, stato, child) =>
+            GuscioApp(percorso: stato.uri.path, child: child),
+        routes: [
+          GoRoute(
+            path: percorsoNessunaFunzione,
+            builder: (context, stato) => const PaginaNessunaFunzione(),
+          ),
+          GoRoute(
+            path: percorsoUtenze,
+            builder: (context, stato) =>
+                const PaginaInPreparazione(titolo: 'Utenze'),
+          ),
+          GoRoute(
+            path: percorsoRegistro,
+            builder: (context, stato) =>
+                const PaginaInPreparazione(titolo: 'Registro'),
+          ),
+          GoRoute(
+            path: percorsoDispositivi,
+            builder: (context, stato) =>
+                const PaginaInPreparazione(titolo: 'Dispositivi'),
+          ),
+        ],
       ),
     ],
   );
@@ -76,8 +104,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// L'app: router, guscio del collegamento (P6) e uscita alla chiusura della
-/// finestra (DFE-42). Tema, menu e scala del testo arrivano in P8.
+/// L'app: router, tema, lingua, scala del testo, guscio del collegamento (P6),
+/// scorciatoie della scala (DFE-48) e uscita alla chiusura della finestra
+/// (DFE-42).
 class App extends ConsumerStatefulWidget {
   const App({super.key});
 
@@ -92,12 +121,42 @@ class _StatoApp extends ConsumerState<App> {
   void initState() {
     super.initState();
     _ascoltoChiusura = AppLifecycleListener(onExitRequested: _chiusura);
+    // Un gestore globale e non dei widget: funziona anche senza focus, per
+    // esempio sotto la copertura «Non collegato» (DFE-48).
+    HardwareKeyboard.instance.addHandler(_tasto);
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_tasto);
     _ascoltoChiusura.dispose();
     super.dispose();
+  }
+
+  /// Ctrl +, Ctrl −, Ctrl 0 (DFE-48). Conta solo la pressione, non la
+  /// ripetizione; la combinazione si consuma.
+  bool _tasto(KeyEvent evento) {
+    if (evento is KeyUpEvent) return false;
+    final tastiera = HardwareKeyboard.instance;
+    final azione = azioneScorciatoia(
+      evento.logicalKey,
+      control: tastiera.isControlPressed,
+      alt: tastiera.isAltPressed,
+      meta: tastiera.isMetaPressed,
+    );
+    if (azione == null) return false;
+    if (evento is KeyDownEvent) {
+      final scala = ref.read(servizioScalaProvider.notifier);
+      switch (azione) {
+        case AzioneScala.ingrandisci:
+          scala.passo(1);
+        case AzioneScala.riduci:
+          scala.passo(-1);
+        case AzioneScala.ripristina:
+          scala.ripristina();
+      }
+    }
+    return true;
   }
 
   /// Prima di chiudere si prova l'uscita, al massimo [limiteUscita] (DFE-42).
@@ -113,37 +172,25 @@ class _StatoApp extends ConsumerState<App> {
   @override
   Widget build(BuildContext context) => MaterialApp.router(
     title: 'Fratres Manager',
+    theme: temaApp(),
+    themeMode: ThemeMode.light,
+    locale: const Locale('it'),
+    supportedLocales: const [Locale('it')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     routerConfig: ref.watch(routerProvider),
-    builder: (context, child) => GuscioConnessione(child: child!),
-  );
-}
-
-// Pagina protetta provvisoria: in P8 la sostituisce il guscio con il menu.
-class _PaginaProvvisoria extends ConsumerWidget {
-  const _PaginaProvvisoria();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sessione = ref.watch(sessioneProvider);
-    if (sessione == null) return const SizedBox.shrink();
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Accesso eseguito come ${sessione.nomeCompleto} '
-              '(${sessione.ruolo.etichetta})',
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: () =>
-                  unawaited(ref.read(servizioAccessoProvider.notifier).esci()),
-              child: const Text('Esci'),
-            ),
-          ],
+    builder: (context, child) {
+      // La scala dell'app sostituisce quella di Windows (DFE-47). Il
+      // `MediaQuery` c'è sempre, anche al 100 %: l'albero non cambia forma e
+      // un modulo aperto conserva testo e posizione.
+      final scala = ref.watch(scalaTestoProvider);
+      return MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scala / 100)),
+        child: GuscioConnessione(
+          barraFinale: const SelettoreScala(),
+          child: child!,
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }

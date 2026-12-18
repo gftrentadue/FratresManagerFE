@@ -7,15 +7,13 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P8 – Guscio dell'app, ruoli, scala del testo e tastiera (**Da fare**: decisioni
-  DFE-45 … DFE-53 confermate il 18/12/2026; il codice aspetta il via libera esplicito
-  dell'utente). P7 ha il codice committato (`69f902c`, 231 test) ma resta «In corso»: la prova a mano su
-  Windows è rinviata (DFE-44, tabella «Prove a mano in sospeso»).
-- Prossima azione: l'utente dà il via libera al codice di P8; Claude lo scrive nell'ordine del passo,
-  lancia la verifica, chiede la rilettura dell'Advisor (Opus) e propone il commit. Poi P9 e P10.
+- Passo corrente: P8 – Guscio dell'app, ruoli, scala del testo e tastiera (**In corso**: codice scritto il
+  18/12/2026, 305 test, `flutter analyze` pulito, rilettura dell'Advisor (Opus) fatta; manca la prova a mano su
+  Windows, rinviata per DFE-44). P7 ha il codice committato (`69f902c`) ma resta «In corso» per lo stesso motivo.
+- Prossima azione: l'utente committa P8 (messaggio proposto in chat) e decide sui limiti noti di P8 (nota); poi P9 e P10.
   P7-bis e P11 aspettano che l'utente sia al PC.
-- In attesa dell'utente: via libera al codice di P8; il commit del piano aggiornato; più avanti, una
-  sessione al PC con Windows per le prove a mano in sospeso, il database `fratres_fe_test` (lo crea
+- In attesa dell'utente: commit del codice di P8;
+  più avanti, una sessione al PC con Windows per le prove a mano in sospeso, il database `fratres_fe_test` (lo crea
   l'utente, una volta) e il comando di R-2 nel backend. Il branch `feature/fase_7` del backend (con
   `PUT /accesso/scala-testo`) non è ancora in `develop`: l'utente lo verifica in locale.
 
@@ -95,7 +93,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-6 | Modelli e serializzazione | Classi Dart 3 immutabili scritte a mano con `fromJson`/`toJson`; nessun `freezed`, `json_serializable`, `build_runner`. Alt.: `freezed` (meno codice, ma ogni modifica ai modelli richiede che l'utente lanci `dart run build_runner`) | Confermata (14/12/2026) | vincolo |
 | DFE-7 | Il token resta tra un riavvio e l'altro? Il token non scade e dà accesso a dati sanitari; le postazioni di sede sono condivise tra volontari; le Specifiche escludono il blocco per inattività (RNF-15), non dicono nulla sul riavvio | **Token solo in memoria**: a ogni avvio dell'app si rifà il login. Niente archivio protetto, una dipendenza in meno. Alla chiusura della finestra l'app prova a fare l'uscita. In FE-1 non si invia mai `mantieni_sessione` e non si salva `credenziale_offline`. Alt.: token in `flutter_secure_storage` (Credential Manager di Windows), l'app si riapre già collegata | Confermata (14/12/2026) | RNF-15, 7.8 |
 | DFE-8 | Configurazione e dati della postazione | Due file JSON in `%LOCALAPPDATA%\FratresManager\` (per utente di Windows ma **non** nel profilo che si sposta con l'utente da un PC all'altro): `config.json` (indirizzo dell'API; in sviluppo se manca vale `http://127.0.0.1:8000/api/v1`; lo scrive chi installa) e `postazione.json` (UUID del dispositivo generato al primo avvio e conservato, ultima scala del testo, nome del computer). L'UUID identifica il **PC**, che l'amministratore registra come «sede» e può revocare (D2-3, D2-12): un profilo itinerante lo porterebbe su un'altra macchina. L'indirizzo `http://` si accetta solo verso `localhost` e `127.0.0.1` (RNF-07); negli altri casi l'app lo rifiuta con un messaggio chiaro. I PC della sede hanno un solo account Windows (confermato il 14/12/2026). Alt.: `%PROGRAMDATA%`, utile solo con più account; file accanto all'eseguibile; `--dart-define` (richiede una compilazione per installazione, contro «file di configurazione» di 7.2) | Confermata (14/12/2026) | 7.2, D-309, D2-3 |
-| DFE-9 | Struttura delle cartelle | Per funzione: `lib/core/` (configurazione, API, errori, tema, scala, connessione), `lib/features/<area>/` (accesso, utenze, dispositivi, registro) ognuna con `dati/` (repository), `dominio/` (modelli), `interfaccia/` (schermate); nomi in italiano come le Specifiche (`donatore`, `giornata`, `prenotazione`). Alt.: per livelli (`models/`, `services/`, `screens/`) | Confermata (14/12/2026) | convenzioni BE |
+| DFE-9 | Struttura delle cartelle | Per funzione: `lib/core/` (configurazione, API, errori, tema, scala, connessione, navigazione), `lib/features/<area>/` (accesso, utenze, dispositivi, registro) ognuna con `dati/` (repository), `dominio/` (modelli), `interfaccia/` (schermate); nomi in italiano come le Specifiche (`donatore`, `giornata`, `prenotazione`). Alt.: per livelli (`models/`, `services/`, `screens/`) | Confermata (14/12/2026); aggiunta `navigazione/` con DFE-51 (18/12/2026) | convenzioni BE |
 | DFE-10 | Che cosa si predispone ora per il lavoro senza rete? | Solo due punti di appoggio: (a) ogni funzione legge e scrive tramite un'interfaccia `Repository` oggi realizzata dall'API; (b) tutte le scritture passano da un unico `ServizioScrittura` che crea `X-Operazione` e `ora_modifica`, e ripete la richiesta con lo **stesso** UUID dopo un errore di rete o un timeout, senza coda salvata. Nessun SQLite, nessun `GET /modifiche`. Alt.: niente predisposizione (più semplice, ma la fase FE-5 toccherebbe ogni schermata) | Confermata (14/12/2026) | 7.5, D2-4 |
 | DFE-11 | Come si prova il client? | `flutter test`: prove su modelli, livello API (con un server finto scritto a mano come adattatore di `dio`, senza pacchetti in più) e schermate (widget test). Prova della scala: ogni schermata si apre a 150 % (`TextScaler.linear(1.5)`, finestra 1280×720) e il test fallisce se c'è un overflow. In più una **prova a mano** per fase, contro il backend locale con i dati di sviluppo, scritta nel passo di chiusura, che controlla anche i testi troncati. Alt.: `integration_test` automatico contro il backend (richiede database e API avviati dal test: oltre FE-1) | Confermata (14/12/2026) | RF-21, RNF-10 |
 | DFE-12 | Quale verifica completa? | `scripts\verifica.ps1` del client, scritto ed eseguito da Claude (può lanciarlo anche l'utente): `flutter pub get`, `dart format .` (riscrive i file e ne elenca i cambiati, che vanno nello stesso commit), `flutter analyze`, `flutter test`. Regole di analisi: `flutter_lints` più `strict-casts`, `strict-inference`, `strict-raw-types`. Alt.: la verifica controlla soltanto la formattazione (`dart format --set-exit-if-changed .`, come `ruff format --check` del backend) e Claude formatta prima di lanciarla | Confermata (14/12/2026) | CLAUDE.md BE |
@@ -349,8 +347,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Note per riprendere: —
 
 ### P8 – Guscio dell'app, ruoli, scala del testo e tastiera
-- Stato: Da fare (decisioni DFE-45 … DFE-53 confermate il 18/12/2026; il codice aspetta il via
-  libera esplicito dell'utente)
+- Stato: In corso (codice e prove fatti il 18/12/2026; resta la prova a mano su Windows, DFE-44)
 - Specifiche: RF-21, 7.7, RNF-10, RNF-13; README del backend, branch `feature/fase_7` («Dimensione del testo»)
 - Cosa:
   - **Scala** (DFE-45 … DFE-49): `scalaTestoProvider` (100 % senza sessione, `utente.scala_testo` con la
@@ -386,6 +383,25 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   - Il README del backend (D7-70) dice ancora «prima del login vale l'ultimo valore della postazione»: da riportare
     nelle Specifiche (RNF-13) come suggerimento; l'utente decide se allinearlo nel backend.
   - Il gestionale non si può provare a mano in questa chat: vale DFE-44 (test di widget a 150 %, rilettura dell'Advisor).
+  - **Fatto** (18/12/2026): `lib/core/scala/` (livelli, repository, servizio, scorciatoie, selettore),
+    `lib/core/navigazione/`, `lib/core/tema/` (`colori.dart`, `tema.dart`), `app.dart`, barra con spazio `finale`,
+    `servizio_accesso.dart` (invio in sospeso prima dell'uscita), `Postazione` senza scala. 304 test (prima 231);
+    a 150 % in 1280×720 il `NavigationRail` regge senza overflow per tutti i ruoli (rischio di DFE-51 chiuso).
+  - Rilettura dell'Advisor: corretti (a) la chiusura della finestra, dove un PUT lento poteva mangiare i 3 s e
+    saltare `POST /accesso/uscita` (ora al PUT al massimo metà del tempo, il resto all'uscita) e (b) «Esci» con un
+    invio già in volo (si aspetta il primo e poi parte il valore finale, mai due PUT insieme). Prove aggiunte per
+    entrambi, per il focus e lo stato dei campi al cambio di scala, e per il contrasto dell'avviso.
+  - Focus del selettore: quando un passo porta a un estremo (150 % o 85 %) il pulsante si spegne e il focus passa
+    all'altro (confermato dall'utente il 18/12/2026, con prova). 305 test.
+  - **Limiti noti** (non corretti, nessuna decisione confermata li copre):
+    2. I tentativi di salvataggio leggono il token dal `ClientApi` al momento dell'invio; il controllo del token del
+       servizio restringe il rischio ma non lo chiude del tutto. Chiuderlo vuole un parametro nel `ClientApi`.
+    3. Se il collegamento torna mentre i tre tentativi sono ancora in corso, il ritento «al ritorno del collegamento»
+       non parte finché la sessione dura (parte alla prossima modifica).
+  - Prove di DFE-53 non scritte: «una nuova `avvia` con lo stesso utente» (il giro è provato nella stessa app) e il
+    salvataggio di una sessione vecchia già in volo o in pausa tra due tentativi (coperto solo il timer in attesa).
+  - Per P7-bis: aggiungere il caso `PUT /accesso/scala-testo` contro il backend `feature/fase_7` (login → cambio →
+    nuovo login → valore ricevuto).
 
 ### P9 – Utenze
 - Stato: Da fare
@@ -468,3 +484,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 18/12/2026 | P7 | Router e guscio in `lib/app.dart` (DFE-38); sessione e correzione di `ClientApi` (token usato dalla richiesta, `tokenEsplicito`; DFE-39); login, primo accesso, «mostra password» e messaggi (DFE-40, DFE-43); uscita (DFE-41); uscita alla chiusura della finestra (DFE-42). Verifica passata con i comandi di `scripts/verifica.ps1` (qui non c'è PowerShell): 231 test, nessuna segnalazione. Rilettura dell'Advisor (Opus) e correzioni: uscita condivisa solo se non si è rientrati, fuoco alla nuova password, password nascosta a ogni invio, percorsi sconosciuti, riquadro d'errore non selezionabile. Prova a mano su Windows ancora da fare; P7 resta «In corso» | `feat(accesso): aggiunge login, primo accesso, uscita e protezione delle pagine` |
 | 18/12/2026 | P7 | Commit del codice di P7 (`69f902c`). Confermata DFE-44: lavoro da remoto, prove a mano rinviate (tabella «Prove a mano in sospeso»), si prosegue con P8, P9 e P10; P7 resta «In corso». Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): rinvia le prove a mano e prepara P8` |
 | 18/12/2026 | P8 | `git fetch` e allineamento di `feature/fase_1` (P5 … P7). Letto il contratto del backend su `feature/fase_7` (`PUT /accesso/scala-testo`) e le Specifiche (RNF-13, 7.7); parere dell'Advisor (Opus) sulla bozza. Confermate DFE-45 … DFE-53 (scala dell'utente salvata sul Server, applicazione, scorciatoie, selettore, voci di menu con L2, guscio e rotte, tema con colori in un solo file, prove); DFE-14 superata, R-1 risolta nel branch del backend. P8 riscritto con criteri e note per riprendere. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di P8 su scala, menu e tema` |
+| 18/12/2026 | P8 | Codice di P8 (DFE-45 … DFE-52): scala dell'utente con salvataggio sul Server, scorciatoie e selettore, guscio con menu per ruolo, tema e colori in `colori.dart`, `Postazione` senza scala; cartella `navigazione/` (DFE-9 e `CLAUDE.md` aggiornati). Prove di DFE-53 (304 test), verifica passata; rilettura dell'Advisor (Opus): corretti la chiusura della finestra con PUT lento e «Esci» con un invio in volo, tre limiti noti in nota di P8. Prova a mano su Windows in sospeso (DFE-44) | proposto in chat |

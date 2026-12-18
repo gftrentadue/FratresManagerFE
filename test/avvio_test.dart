@@ -81,6 +81,29 @@ void main() {
     expect(ambiente.file, contains(nomeFilePostazione));
   });
 
+  testWidgets('un scala_testo rimasto in postazione.json si ignora: il testo '
+      'parte a 100 % (DFE-45)', (tester) async {
+    final ambiente = AmbienteFinto(
+      file: {
+        nomeFileConfigurazione: configurazione('https://server.prova/api/v1'),
+        nomeFilePostazione: jsonEncode({
+          'id_dispositivo': id,
+          'nome_computer': 'PC-PROVA',
+          'scala_testo': 150,
+        }),
+      },
+    );
+
+    avvia(() => ambiente, sostituzioni: serverFinto());
+    await lascia(tester);
+
+    expect(find.text('Testo 100 %'), findsOneWidget);
+    expect(
+      MediaQuery.textScalerOf(tester.element(find.text('Accesso'))),
+      const TextScaler.linear(1),
+    );
+  });
+
   testWidgets('un file di configurazione sbagliato si vede a schermo', (
     tester,
   ) async {

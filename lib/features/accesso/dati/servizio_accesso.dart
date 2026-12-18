@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/errore_api.dart';
 import '../../../core/api/provider_api.dart';
 import '../../../core/api/sessione.dart';
+import '../../../core/scala/servizio_scala.dart';
 import '../dominio/primo_accesso_in_corso.dart';
 import 'repository_accesso.dart';
 
@@ -166,40 +167,87 @@ class ServizioAccesso extends Notifier<StatoAccesso> {
   /// ignorato. Chi chiama di nuovo mentre è in corso riceve la stessa attesa,
   /// ma solo se nel frattempo non si è entrati di nuovo: la sessione nuova ha
   /// un token suo e va chiusa con una richiesta sua.
-  Future<void> esci({Duration limite = limiteUscita}) {
+  Future<void> esci({
+    Duration limite = limiteUscita,
+    bool limiteTotale = false,
+  }) {
     final inCorso = _uscita;
     if (inCorso != null && ref.read(sessioneProvider) == null) return inCorso;
-    final nuova = _esci(limite);
+    final nuova = _esci(limite, limiteTotale);
     _uscita = nuova;
     return nuova.whenComplete(() {
       if (identical(_uscita, nuova)) _uscita = null;
     });
   }
 
-  Future<void> _esci(Duration limite) async {
+  Future<void> _esci(Duration limite, bool limiteTotale) async {
+    final cronometro = Stopwatch()..start();
     final sessione = ref.read(sessioneProvider);
     if (sessione == null) return;
+    // Prima di chiudere la sessione locale: poi la scala torna a 100 % e non si
+    // saprebbe più che c'era una scelta da salvare (DFE-46).
+    final scalaInSospeso = ref
+        .read(servizioScalaProvider.notifier)
+        .ritiraSalvataggio();
+    final repositoryScala = ref.read(repositoryScalaProvider);
     ref.read(sessioneProvider.notifier).chiudi();
     ref.read(primoAccessoProvider.notifier).togli();
     ref.read(motivoFineSessioneProvider.notifier).togli();
     state = const StatoAccesso();
     try {
-      await _repository.esci(sessione.token, timeout: limite).timeout(limite);
+      if (scalaInSospeso != null) {
+        // Il salvataggio (l'eventuale invio già partito e il nuovo) ha al
+        // massimo [limite] in tutto; poi l'uscita parte comunque.
+        final perSalvataggio = limiteTotale ? limite ~/ 2 : limite;
+        final cronometroSalvataggio = Stopwatch()..start();
+        try {
+          await scalaInSospeso.invioInCorso?.timeout(perSalvataggio);
+        } on Object {
+          // Finito male o troppo lento: si manda comunque il valore finale.
+        }
+        final resto = perSalvataggio - cronometroSalvataggio.elapsed;
+        if (resto > Duration.zero) {
+          try {
+            await repositoryScala
+                .salva(
+                  scalaInSospeso.scala,
+                  tokenEsplicito: scalaInSospeso.token,
+                  timeout: resto,
+                )
+                .timeout(resto);
+          } on Object {
+            // Non si può fare altro: la scelta resta solo su questo schermo.
+          }
+        }
+      }
+      // Alla chiusura della finestra [limite] è il tempo di tutto, salvataggio
+      // della scala compreso (DFE-42, DFE-46).
+      final perUscita = limiteTotale ? limite - cronometro.elapsed : limite;
+      if (perUscita <= Duration.zero) return;
+      await _repository
+          .esci(sessione.token, timeout: perUscita)
+          .timeout(perUscita);
     } on Object {
       // Il token non esiste più da nessuna parte: nessuno può usarlo (DFE-41).
     }
   }
 
   /// Chiusura della finestra (DFE-42): aspetta l'uscita già in corso; senza
-  /// collegamento esce subito; altrimenti fa l'uscita entro [limiteUscita].
+  /// collegamento esce subito; altrimenti fa l'uscita (con l'eventuale
+  /// salvataggio della scala, DFE-46) entro [limiteUscita] in tutto.
   Future<void> uscitaPerChiusura({required bool collegato}) async {
     final inCorso = _uscita;
-    if (inCorso != null && ref.read(sessioneProvider) == null) {
-      await inCorso;
-      return;
+    try {
+      if (inCorso != null && ref.read(sessioneProvider) == null) {
+        await inCorso.timeout(limiteUscita);
+        return;
+      }
+      if (!collegato) return;
+      // In tutto [limiteUscita]: al salvataggio della scala al massimo metà.
+      await esci(limiteTotale: true).timeout(limiteUscita);
+    } on TimeoutException {
+      // Si chiude comunque la finestra.
     }
-    if (!collegato) return;
-    await esci();
   }
 
   void _entra(Sessione sessione) {

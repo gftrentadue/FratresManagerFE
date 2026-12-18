@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fratres_manager/app.dart';
 import 'package:fratres_manager/core/api/provider_api.dart';
@@ -18,6 +19,7 @@ Future<ProviderContainer> apriApp(
   WidgetTester tester,
   ServerPerPercorso server, {
   Size dimensione = const Size(1280, 720),
+  List<Override> sostituzioni = const [],
 }) async {
   tester.view.physicalSize = dimensione;
   tester.view.devicePixelRatio = 1;
@@ -38,6 +40,7 @@ Future<ProviderContainer> apriApp(
           ),
         ),
         adattatoreApiProvider.overrideWithValue(server),
+        ...sostituzioni,
       ],
       child: const App(),
     ),
@@ -112,3 +115,27 @@ Future<void> tab(WidgetTester tester) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.tab);
   await tester.pump();
 }
+
+/// La pagina protetta si riconosce dal pulsante «Esci» (nel menu o nella
+/// pagina di chi non ha funzioni).
+Finder paginaProtetta() => find.widgetWithText(OutlinedButton, 'Esci');
+
+/// Preme Ctrl + [tasto], [volte] volte, come farebbe l'operatore (DFE-48).
+Future<void> premiScorciatoia(
+  WidgetTester tester,
+  LogicalKeyboardKey tasto, {
+  int volte = 1,
+}) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  for (var i = 0; i < volte; i++) {
+    await tester.sendKeyDownEvent(tasto);
+    await tester.sendKeyUpEvent(tasto);
+  }
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  await tester.pump();
+}
+
+/// Porta la scala a 150 % con Ctrl + (100 → 115 → 130 → 150): il percorso
+/// vero, non un valore messo nel test (DFE-53).
+Future<void> a150(WidgetTester tester) =>
+    premiScorciatoia(tester, LogicalKeyboardKey.numpadAdd, volte: 3);

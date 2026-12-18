@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fratres_manager/app.dart';
 import 'package:fratres_manager/core/api/provider_api.dart';
+import 'package:fratres_manager/core/api/sessione.dart';
 import 'package:fratres_manager/core/connessione/servizio_connessione.dart';
 import 'package:fratres_manager/core/connessione/stato_connessione.dart';
 import 'package:fratres_manager/features/accesso/dati/servizio_accesso.dart';
@@ -33,7 +34,7 @@ void main() {
       expect(find.text('Accesso'), findsOneWidget);
       expect(campoNomeUtente(), findsOneWidget);
       expect(campoPassword(), findsOneWidget);
-      expect(find.textContaining('Accesso eseguito come'), findsNothing);
+      expect(paginaProtetta(), findsNothing);
       expect(percorsoAttuale(c), '/accesso');
     });
 
@@ -48,8 +49,10 @@ void main() {
       await accediDalModulo(tester);
 
       expect(percorsoAttuale(c), '/');
+      expect(find.text('Mario Rossi'), findsOneWidget);
+      expect(find.text('Livello 2'), findsOneWidget);
       expect(
-        find.text('Accesso eseguito come Mario Rossi (Livello 2)'),
+        find.text('Nessuna funzione disponibile in questa versione'),
         findsOneWidget,
       );
       expect(find.text('Accesso'), findsNothing);
@@ -67,11 +70,11 @@ void main() {
 
       c.read(routerProvider).go('/accesso');
       await lascia(tester);
-      expect(percorsoAttuale(c), '/');
+      expect(percorsoAttuale(c), '/utenze');
 
       c.read(routerProvider).go('/accesso/primo');
       await lascia(tester);
-      expect(percorsoAttuale(c), '/');
+      expect(percorsoAttuale(c), '/utenze');
     });
 
     testWidgets('/accesso/primo senza un primo accesso in corso torna al '
@@ -86,12 +89,8 @@ void main() {
     });
 
     test('destinazione(): la tabella dei reindirizzamenti', () {
-      String? vai(String dove, {bool sessione = false, bool primo = false}) =>
-          destinazione(
-            dove: dove,
-            conSessione: sessione,
-            primoAccessoInCorso: primo,
-          );
+      String? vai(String dove, {Ruolo? ruolo, bool primo = false}) =>
+          destinazione(dove: dove, ruolo: ruolo, primoAccessoInCorso: primo);
 
       expect(vai('/'), '/accesso');
       expect(vai('/accesso'), isNull);
@@ -99,11 +98,29 @@ void main() {
       expect(vai('/', primo: true), '/accesso/primo');
       expect(vai('/accesso', primo: true), '/accesso/primo');
       expect(vai('/accesso/primo', primo: true), isNull);
-      expect(vai('/', sessione: true), isNull);
-      expect(vai('/accesso', sessione: true), '/');
-      expect(vai('/accesso/primo', sessione: true), '/');
-      expect(vai('/non-esiste', sessione: true), '/');
       expect(vai('/non-esiste'), '/accesso');
+      expect(vai('/utenze'), '/accesso', reason: 'senza sessione');
+
+      // Con la sessione: solo le pagine del ruolo, il resto va alla prima
+      // voce, senza catene di reindirizzamenti (DFE-51).
+      for (final ruolo in [Ruolo.livello1, Ruolo.amministratoreSistema]) {
+        expect(vai('/utenze', ruolo: ruolo), isNull);
+        expect(vai('/registro', ruolo: ruolo), isNull);
+        expect(vai('/', ruolo: ruolo), '/utenze');
+        expect(vai('/accesso', ruolo: ruolo), '/utenze');
+        expect(vai('/accesso/primo', ruolo: ruolo), '/utenze');
+        expect(vai('/non-esiste', ruolo: ruolo), '/utenze');
+      }
+      expect(vai('/dispositivi', ruolo: Ruolo.amministratoreSistema), isNull);
+      expect(vai('/dispositivi', ruolo: Ruolo.livello1), '/utenze');
+      for (final ruolo in [Ruolo.livello2, Ruolo.livello3]) {
+        expect(vai('/', ruolo: ruolo), isNull);
+        expect(vai('/utenze', ruolo: ruolo), '/');
+        expect(vai('/registro', ruolo: ruolo), '/');
+        expect(vai('/dispositivi', ruolo: ruolo), '/');
+        expect(vai('/accesso', ruolo: ruolo), '/');
+        expect(vai('/non-esiste', ruolo: ruolo), '/');
+      }
     });
   });
 
@@ -142,7 +159,7 @@ void main() {
       final corpo = s.richiesteA(login).single.corpo! as Map<String, Object?>;
       expect(corpo['nome_utente'], 'mario.rossi', reason: 'senza gli spazi');
       expect(corpo['password'], passwordDiProva);
-      expect(percorsoAttuale(c), '/');
+      expect(percorsoAttuale(c), '/utenze');
     });
 
     testWidgets('la password è nascosta, senza correzioni né suggerimenti', (
@@ -424,7 +441,7 @@ void main() {
         'nome_dispositivo': 'PC-PROVA',
       });
       expect(s.richiesteA(login), hasLength(1));
-      expect(find.textContaining('Accesso eseguito come'), findsOneWidget);
+      expect(paginaProtetta(), findsOneWidget);
     });
 
     testWidgets('PASSWORD_DIVERSE si legge sotto la conferma, '
@@ -534,8 +551,8 @@ void main() {
       c.read(routerProvider).go('/non-esiste');
       await lascia(tester);
 
-      expect(percorsoAttuale(c), '/');
-      expect(find.textContaining('Accesso eseguito come'), findsOneWidget);
+      expect(percorsoAttuale(c), '/utenze');
+      expect(paginaProtetta(), findsOneWidget);
     });
 
     testWidgets(
@@ -562,7 +579,7 @@ void main() {
         c.read(routerProvider).go('/');
         await lascia(tester);
         expect(percorsoAttuale(c), '/accesso');
-        expect(find.textContaining('Accesso eseguito come'), findsNothing);
+        expect(paginaProtetta(), findsNothing);
       },
     );
 
@@ -719,16 +736,11 @@ void main() {
       expect(scala.scale(10), 15);
     }
 
-    Future<void> a150(WidgetTester tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
-    }
-
     testWidgets('il login, con due messaggi, sta senza overflow', (
       tester,
     ) async {
-      await a150(tester);
       final c = await apriApp(tester, server());
+      await a150(tester);
       c
           .read(motivoFineSessioneProvider.notifier)
           .imposta('Messaggio lungo di prova. ' * 12);
@@ -745,7 +757,6 @@ void main() {
 
     testWidgets('il primo accesso, con errori sotto i campi, sta senza '
         'overflow', (tester) async {
-      await a150(tester);
       final s = server({
         login: [Risponde.errore(409, 'PRIMO_ACCESSO_RICHIESTO')],
         primo: [
@@ -757,6 +768,7 @@ void main() {
         ],
       });
       await apriApp(tester, s, dimensione: const Size(1280, 720));
+      await a150(tester);
       await accediDalModulo(tester, password: 'Ab3dEf9h');
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Nuova password'),
@@ -779,18 +791,16 @@ void main() {
       verificaScala(tester);
     });
 
-    testWidgets('la pagina protetta provvisoria sta senza overflow', (
-      tester,
-    ) async {
-      await a150(tester);
+    testWidgets('la pagina protetta sta senza overflow, con la scala 150 % '
+        'ricevuta dal Server', (tester) async {
       final s = server({
-        login: [Risponde.json(rispostaAccesso())],
+        login: [Risponde.json(rispostaAccesso(scalaTesto: 150))],
       });
       await apriApp(tester, s);
       await accediDalModulo(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('Accesso eseguito come'), findsOneWidget);
+      expect(paginaProtetta(), findsOneWidget);
       verificaScala(tester);
     });
   });

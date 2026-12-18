@@ -1,4 +1,4 @@
-import '../configurazione/postazione.dart';
+import '../scala/livelli_scala.dart';
 
 /// Il ruolo dell'utente collegato (Specifiche 7.7, campo `utente.ruolo`).
 enum Ruolo {

@@ -1,5 +1,6 @@
 /// Dati della postazione: il file `postazione.json`, scritto dall'app
-/// (DFE-8, DFE-23, DFE-24).
+/// (DFE-8, DFE-23, DFE-24). Non contiene la scala del testo: è dell'utente e
+/// sta sul Server (DFE-45).
 library;
 
 import 'dart:convert';
@@ -11,27 +12,14 @@ import 'errore_configurazione.dart';
 
 const nomeFilePostazione = 'postazione.json';
 
-/// Gli stessi livelli ammessi da `utente.scala_testo` (RF-21).
-const livelliScalaTesto = [85, 100, 115, 130, 150];
-const scalaTestoPredefinita = 100;
-
 class Postazione {
-  const Postazione({
-    required this.idDispositivo,
-    required this.nomeComputer,
-    this.scalaScelta,
-  });
+  const Postazione({required this.idDispositivo, required this.nomeComputer});
 
   /// UUID dell'installazione: è l'intestazione `X-Dispositivo`.
   final String idDispositivo;
 
   /// Il `nome_dispositivo` da inviare al login.
   final String nomeComputer;
-
-  /// La scala scelta su questo PC; `null` se nessuno l'ha ancora scelta.
-  final int? scalaScelta;
-
-  int get scalaTesto => scalaScelta ?? scalaTestoPredefinita;
 }
 
 class ArchivioPostazione {
@@ -66,32 +54,16 @@ class ArchivioPostazione {
 
     if (dati case {'id_dispositivo': final String id}
         when Uuid.isValidUUIDFormat(fromString: id)) {
-      final scala = dati['scala_testo'];
       final postazione = Postazione(
         idDispositivo: id,
         nomeComputer: nomeComputer,
-        scalaScelta: scala is int && livelliScalaTesto.contains(scala)
-            ? scala
-            : null,
       );
+      // Un `scala_testo` rimasto da una versione precedente si ignora e sparisce
+      // alla prossima scrittura del file (DFE-45).
       if (dati['nome_computer'] != nomeComputer) _salva(postazione);
       return postazione;
     }
     throw _danneggiato();
-  }
-
-  /// Salva la scala scelta e restituisce i dati aggiornati.
-  Postazione salvaScala(Postazione postazione, int scala) {
-    if (!livelliScalaTesto.contains(scala)) {
-      throw ArgumentError.value(scala, 'scala', 'non è un livello previsto');
-    }
-    final aggiornata = Postazione(
-      idDispositivo: postazione.idDispositivo,
-      nomeComputer: postazione.nomeComputer,
-      scalaScelta: scala,
-    );
-    _salva(aggiornata);
-    return aggiornata;
   }
 
   void _salva(Postazione postazione) {
@@ -100,7 +72,6 @@ class ArchivioPostazione {
       jsonEncode({
         'id_dispositivo': postazione.idDispositivo,
         'nome_computer': postazione.nomeComputer,
-        'scala_testo': ?postazione.scalaScelta,
       }),
     );
   }

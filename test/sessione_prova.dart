@@ -20,12 +20,14 @@ Map<String, Object?> rispostaAccesso({
   String token = 'token-di-prova',
   String ruolo = 'LIVELLO_1',
   Object? scalaTesto = 100,
+  String nome = 'Mario',
+  String cognome = 'Rossi',
 }) => {
   'token': token,
   'utente': {
     'id': '8b1e6a52-0c3d-4f7a-9e21-5d4c3b2a1f00',
-    'nome': 'Mario',
-    'cognome': 'Rossi',
+    'nome': nome,
+    'cognome': cognome,
     'nome_utente': 'mario.rossi',
     'ruolo': ruolo,
     'scala_testo': scalaTesto,

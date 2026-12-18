@@ -49,8 +49,6 @@ void main() {
     );
     expect(dopo.idDispositivo, prima.idDispositivo);
     expect(prima.nomeComputer, 'PC-PROVA');
-    expect(prima.scalaScelta, isNull);
-    expect(prima.scalaTesto, 100);
     expect(salvato(), {
       'id_dispositivo': prima.idDispositivo,
       'nome_computer': 'PC-PROVA',
@@ -64,35 +62,20 @@ void main() {
     expect(archivio().carica().idDispositivo, isNot(primo));
   });
 
-  test('la scala scelta si ritrova al riavvio', () {
-    final salvata = archivio().salvaScala(archivio().carica(), 130);
-    final riletta = archivio().carica();
+  test('un scala_testo rimasto nel file si ignora (DFE-45)', () {
+    prepara(
+      '{"id_dispositivo": "$id", "nome_computer": "PC-PROVA", '
+      '"scala_testo": 130}',
+    );
 
-    expect(salvata.scalaTesto, 130);
-    expect(riletta.scalaScelta, 130);
-    expect(riletta.idDispositivo, salvata.idDispositivo);
-    expect(cartella.listSync(), hasLength(1), reason: 'nessun temporaneo');
-  });
-
-  test('un livello di scala non previsto non si salva', () {
     final postazione = archivio().carica();
 
-    expect(() => archivio().salvaScala(postazione, 200), throwsArgumentError);
-    expect(archivio().carica().scalaScelta, isNull);
+    // Il PC non conserva la scala: il campo non conta e non si rilegge.
+    expect(postazione.idDispositivo, id);
+    expect(postazione.nomeComputer, 'PC-PROVA');
   });
 
-  for (final scala in ['90', '"130"', '130.0', 'null']) {
-    test('una scala non valida nel file ($scala) vale 100', () {
-      prepara('{"id_dispositivo": "$id", "scala_testo": $scala}');
-
-      final postazione = archivio().carica();
-
-      expect(postazione.idDispositivo, id);
-      expect(postazione.scalaTesto, 100);
-    });
-  }
-
-  test('un PC rinominato aggiorna il nome e conserva il resto', () {
+  test('un PC rinominato aggiorna il nome e toglie la scala vecchia', () {
     prepara(
       '{"id_dispositivo": "$id", "nome_computer": "VECCHIO", '
       '"scala_testo": 115}',
@@ -101,11 +84,7 @@ void main() {
     final postazione = archivio('NUOVO').carica();
 
     expect(postazione.nomeComputer, 'NUOVO');
-    expect(salvato(), {
-      'id_dispositivo': id,
-      'nome_computer': 'NUOVO',
-      'scala_testo': 115,
-    });
+    expect(salvato(), {'id_dispositivo': id, 'nome_computer': 'NUOVO'});
   });
 
   final danneggiati = {

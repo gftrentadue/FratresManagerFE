@@ -47,8 +47,8 @@ stesso commit), `flutter analyze` (fallisce anche sulle sole segnalazioni inform
 - Un pacchetto si aggiunge con `flutter pub add`, solo se previsto da una decisione confermata.
 
 ## Struttura del codice (DFE-9)
-- `lib/core/`: parti comuni, in `configurazione/`, `api/`, `errori/`, `tema/`, `scala/` e
-  `connessione/`.
+- `lib/core/`: parti comuni, in `configurazione/`, `api/`, `errori/`, `tema/`, `scala/`,
+  `connessione/` e `navigazione/` (menu, guscio, pagine segnaposto).
 - `lib/features/<area>/` (`accesso`, `utenze`, `dispositivi`, `registro`): `dati/` (repository),
   `dominio/` (modelli), `interfaccia/` (schermate).
 - `test/`: stessa struttura di `lib/`.

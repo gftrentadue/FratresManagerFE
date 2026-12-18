@@ -14,9 +14,12 @@ import 'stato_connessione.dart';
 /// collegamento si riprende da lì. Mouse, tastiera e lettori di schermo non
 /// arrivano alle schermate finché la copertura c'è.
 class GuscioConnessione extends ConsumerStatefulWidget {
-  const GuscioConnessione({super.key, required this.child});
+  const GuscioConnessione({super.key, required this.child, this.barraFinale});
 
   final Widget child;
+
+  /// Va a destra nella barra in fondo (DFE-49), fuori dalla copertura.
+  final Widget? barraFinale;
 
   @override
   ConsumerState<GuscioConnessione> createState() => _StatoGuscio();
@@ -62,7 +65,7 @@ class _StatoGuscio extends ConsumerState<GuscioConnessione> {
             ],
           ),
         ),
-        const BarraConnessione(),
+        BarraConnessione(finale: widget.barraFinale),
       ],
     );
   }
