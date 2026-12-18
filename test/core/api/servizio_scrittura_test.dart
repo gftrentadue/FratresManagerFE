@@ -24,7 +24,7 @@ void main() {
       indirizzo: Uri.parse('http://127.0.0.1:8000/api/v1'),
       idDispositivo: '3f8a1c2e-5b7d-4e9a-8c10-2d6f4a9b1e73',
       token: () => 'token',
-      sessioneNonValida: (_) {},
+      sessioneNonValida: (_, _) {},
       adattatore: server,
     );
     final servizio = ServizioScrittura(

@@ -5,6 +5,7 @@ import 'package:fratres_manager/core/api/provider_api.dart';
 import 'package:fratres_manager/core/configurazione/configurazione.dart';
 import 'package:fratres_manager/core/configurazione/postazione.dart';
 
+import '../../sessione_prova.dart';
 import 'server_finto.dart';
 
 void main() {
@@ -40,7 +41,7 @@ void main() {
       final client = c.read(clientApiProvider);
 
       await client.chiedi<Object?>('GET', '/utenti', converti: (j) => j);
-      c.read(tokenSessioneProvider.notifier).imposta('abc');
+      c.read(sessioneProvider.notifier).apri(sessioneProva(token: 'abc'));
       await client.chiedi<Object?>('GET', '/utenti', converti: (j) => j);
 
       expect(server.richieste[0].intestazione('Authorization'), isNull);
@@ -57,7 +58,7 @@ void main() {
     () async {
       final server = ServerFinto([Risponde.errore(401, 'NON_AUTENTICATO')]);
       final c = contenitore(server);
-      c.read(tokenSessioneProvider.notifier).imposta('abc');
+      c.read(sessioneProvider.notifier).apri(sessioneProva(token: 'abc'));
 
       await expectLater(
         c
@@ -67,6 +68,8 @@ void main() {
       );
 
       expect(c.read(tokenSessioneProvider), isNull);
+      expect(c.read(sessioneProvider), isNull);
+      expect(c.read(motivoFineSessioneProvider), 'Messaggio di prova.');
     },
   );
 

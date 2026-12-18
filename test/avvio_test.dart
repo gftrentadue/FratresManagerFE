@@ -51,6 +51,8 @@ void main() {
     await lascia(tester);
 
     expect(find.text('Fratres Manager'), findsOneWidget);
+    // Senza sessione l'app apre il login (P7).
+    expect(find.text('Accesso'), findsOneWidget);
     // Il Server finto ha risposto a `/stato`: barra «Collegato», niente copertura.
     expect(find.text('Collegato'), findsOneWidget);
     expect(find.text('Riprova ora'), findsNothing);

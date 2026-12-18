@@ -2,12 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 
+import 'app.dart';
 import 'core/api/provider_api.dart';
 import 'core/configurazione/ambiente_postazione.dart';
 import 'core/configurazione/configurazione.dart';
 import 'core/configurazione/errore_configurazione.dart';
 import 'core/configurazione/postazione.dart';
-import 'core/connessione/copertura_connessione.dart';
 
 /// Legge configurazione e dati della postazione (DFE-8) e apre l'app.
 ///
@@ -32,26 +32,12 @@ void avvia(
           postazioneProvider.overrideWithValue(postazione),
           ...sostituzioni,
         ],
-        child: const _AppProvvisoria(),
+        child: const App(),
       ),
     );
   } on ErroreConfigurazione catch (errore) {
     runApp(SchermataErroreConfigurazione(messaggio: errore.messaggio));
   }
-}
-
-// Guscio provvisorio: tema, router e accesso arrivano in P7 e P8.
-class _AppProvvisoria extends StatelessWidget {
-  const _AppProvvisoria();
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Fratres Manager',
-    // Indicatore e copertura del collegamento (P6): in P8 passano al `builder`
-    // di `MaterialApp.router` senza cambiare.
-    builder: (context, child) => GuscioConnessione(child: child!),
-    home: const Scaffold(body: Center(child: Text('Fratres Manager'))),
-  );
 }
 
 /// Mostrata al posto dell'app quando la configurazione non si può leggere.

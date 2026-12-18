@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fratres_manager/core/api/client_api.dart';
 import 'package:fratres_manager/core/api/errore_api.dart';
@@ -9,17 +11,22 @@ void main() {
 
   String? token;
   final sessioniChiuse = <ErroreServer>[];
+  String? tokenDellaChiusura;
 
   setUp(() {
     token = null;
     sessioniChiuse.clear();
+    tokenDellaChiusura = null;
   });
 
   ClientApi cliente(ServerFinto server) => ClientApi(
     indirizzo: Uri.parse('http://127.0.0.1:8000/api/v1'),
     idDispositivo: dispositivo,
     token: () => token,
-    sessioneNonValida: sessioniChiuse.add,
+    sessioneNonValida: (errore, token) {
+      sessioniChiuse.add(errore);
+      tokenDellaChiusura = token;
+    },
     adattatore: server,
   );
 
@@ -327,6 +334,46 @@ void main() {
       );
 
       expect(sessioniChiuse.single.codice, 'NON_AUTENTICATO');
+    });
+
+    test('la funzione riceve il token usato dalla richiesta, non quello '
+        'attuale (DFE-39)', () async {
+      token = 'vecchio';
+      final risposta = Completer<Esito>();
+      final server = ServerFinto([Attende(risposta.future)]);
+      final richiesta = leggi(cliente(server), '/utenti');
+      // Aspetta che la richiesta sia partita, poi un nuovo accesso.
+      while (server.richieste.isEmpty) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      token = 'nuovo';
+      risposta.complete(Risponde.errore(401, 'NON_AUTENTICATO'));
+
+      await expectLater(richiesta, throwsA(isA<ErroreServer>()));
+
+      expect(tokenDellaChiusura, 'vecchio');
+    });
+
+    test('con un token esplicito si manda quello e non si chiude niente '
+        '(DFE-41)', () async {
+      token = null; // la sessione locale è già chiusa
+      final server = ServerFinto([Risponde.errore(401, 'NON_AUTENTICATO')]);
+
+      await expectLater(
+        cliente(server).chiedi<Object?>(
+          'POST',
+          '/accesso/uscita',
+          converti: (json) => json,
+          tokenEsplicito: 'da-uscire',
+        ),
+        throwsA(isA<ErroreServer>()),
+      );
+
+      expect(
+        server.richieste.single.intestazione('Authorization'),
+        'Bearer da-uscire',
+      );
+      expect(sessioniChiuse, isEmpty);
     });
 
     test('403 DISPOSITIVO_REVOCATO avvisa l\'app', () async {

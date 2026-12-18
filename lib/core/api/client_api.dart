@@ -10,7 +10,11 @@ import 'errore_api.dart';
 /// trasforma in [ErroreRispostaNonValida].
 typedef Converti<T> = T Function(Object? json);
 
-const _chiaveSessione = 'conSessione';
+/// Nelle opzioni di una richiesta: il token con cui è partita, se è quello
+/// della sessione (DFE-39). Manca per le richieste senza token e per quelle
+/// con un token esplicito.
+const _chiaveTokenSessione = 'tokenSessione';
+const _chiaveTokenEsplicito = 'tokenEsplicito';
 
 /// Livello sottile sopra `dio` (DFE-5): intestazioni, tempi, busta degli
 /// errori. Non conosce nessun indirizzo dell'API né nessun modello.
@@ -43,11 +47,15 @@ class ClientApi {
       InterceptorsWrapper(
         onRequest: (richiesta, passa) {
           richiesta.headers['X-Dispositivo'] = idDispositivo;
-          final valore = token();
+          final esplicito = richiesta.extra[_chiaveTokenEsplicito] as String?;
+          final valore = esplicito ?? token();
           if (valore != null) {
             richiesta.headers['Authorization'] = 'Bearer $valore';
           }
-          richiesta.extra[_chiaveSessione] = valore != null;
+          // Solo il token della sessione può chiuderla (DFE-39, DFE-41).
+          richiesta.extra[_chiaveTokenSessione] = esplicito == null
+              ? valore
+              : null;
           passa.next(richiesta);
         },
       ),
@@ -55,7 +63,11 @@ class ClientApi {
   }
 
   final Dio _dio;
-  final void Function(ErroreServer errore) _sessioneNonValida;
+
+  /// Chiamata quando il Server dice che la sessione non vale più (DFE-28),
+  /// con il token usato dalla richiesta: chi la riceve chiude la sessione solo
+  /// se quel token è ancora quello attuale (DFE-39).
+  final void Function(ErroreServer errore, String token) _sessioneNonValida;
 
   /// Fa una richiesta e restituisce la risposta convertita.
   ///
@@ -63,6 +75,9 @@ class ClientApi {
   /// login, primo accesso, uscita e richiesta del codice non lo hanno mai.
   /// [parametri] si passano sempre qui e mai nell'indirizzo: dio scrive il «+»
   /// come `%2B`. [timeout] sostituisce quelli predefiniti per questa richiesta.
+  /// [tokenEsplicito] manda quel token al posto di quello della sessione e non
+  /// chiude mai la sessione: serve all'uscita, che parte dopo aver chiuso la
+  /// sessione locale (DFE-41).
   ///
   /// Solleva solo [ErroreApi].
   Future<T> chiedi<T>(
@@ -72,6 +87,7 @@ class ClientApi {
     Map<String, Object?>? parametri,
     Object? corpo,
     String? idOperazione,
+    String? tokenEsplicito,
     Duration? timeout,
   }) async {
     final Response<String> risposta;
@@ -88,6 +104,7 @@ class ClientApi {
         options: Options(
           method: metodo,
           headers: {'X-Operazione': ?idOperazione},
+          extra: {_chiaveTokenEsplicito: ?tokenEsplicito},
           connectTimeout: timeout,
           receiveTimeout: timeout,
           sendTimeout: timeout,
@@ -111,10 +128,12 @@ class ClientApi {
     }
 
     final errore = _leggiBusta(stato, testo);
+    final tokenUsato =
+        risposta.requestOptions.extra[_chiaveTokenSessione] as String?;
     if (errore is ErroreServer &&
         errore.chiudeLaSessione &&
-        risposta.requestOptions.extra[_chiaveSessione] == true) {
-      _sessioneNonValida(errore);
+        tokenUsato != null) {
+      _sessioneNonValida(errore, tokenUsato);
     }
     throw errore;
   }

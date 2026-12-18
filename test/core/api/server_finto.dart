@@ -111,6 +111,14 @@ class ServerFinto implements HttpClientAdapter {
   /// Aggiunge un esito in fondo, per le prove che lo decidono a metà.
   void accoda(Esito esito) => _esiti.add(esito);
 
+  /// Che cosa risponde a [richiesta]. Di norma il prossimo esito in coda.
+  Esito prossimoEsito(RichiestaRicevuta richiesta) {
+    if (_esiti.isEmpty) {
+      throw StateError('Il server finto non ha più esiti programmati.');
+    }
+    return _esiti.removeAt(0);
+  }
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -134,10 +142,7 @@ class ServerFinto implements HttpClientAdapter {
         corpo: byte.isEmpty ? null : jsonDecode(utf8.decode(byte)),
       ),
     );
-    if (_esiti.isEmpty) {
-      throw StateError('Il server finto non ha più esiti programmati.');
-    }
-    var esito = _esiti.removeAt(0);
+    var esito = prossimoEsito(richieste.last);
     if (esito is Attende) esito = await esito.futuro;
     switch (esito) {
       case Attende():
@@ -157,4 +162,41 @@ class ServerFinto implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+/// Server finto con una coda di esiti per ogni indirizzo (`'POST /accesso'`),
+/// per le prove dove le richieste di `/stato` (P6) e quelle dell'utente si
+/// mescolano. `GET /stato` risponde sempre «collegato» se non è programmato.
+class ServerPerPercorso extends ServerFinto {
+  ServerPerPercorso(Map<String, List<Esito>> esiti)
+    : _perPercorso = {
+        for (final v in esiti.entries) v.key: [...v.value],
+      },
+      super(const []);
+
+  final Map<String, List<Esito>> _perPercorso;
+
+  /// Aggiunge un esito in fondo alla coda di [chiave].
+  void programma(String chiave, Esito esito) =>
+      (_perPercorso[chiave] ??= []).add(esito);
+
+  /// Le richieste fatte a [chiave], per esempio `'POST /accesso'`.
+  List<RichiestaRicevuta> richiesteA(String chiave) => [
+    for (final r in richieste)
+      if (chiave == '${r.metodo} ${_percorso(r)}') r,
+  ];
+
+  static String _percorso(RichiestaRicevuta r) =>
+      r.uri.path.replaceFirst(RegExp(r'^/api/v1'), '');
+
+  @override
+  Esito prossimoEsito(RichiestaRicevuta richiesta) {
+    final chiave = '${richiesta.metodo} ${_percorso(richiesta)}';
+    final coda = _perPercorso[chiave];
+    if (coda != null && coda.isNotEmpty) return coda.removeAt(0);
+    if (chiave == 'GET /stato') {
+      return Risponde.json({'versione': '0.0.0', 'database': 'ok'});
+    }
+    throw StateError('Nessun esito programmato per $chiave.');
+  }
 }

@@ -8,6 +8,7 @@ import 'package:fratres_manager/core/configurazione/postazione.dart';
 import 'package:fratres_manager/core/connessione/servizio_connessione.dart';
 import 'package:fratres_manager/core/connessione/stato_connessione.dart';
 
+import '../../sessione_prova.dart';
 import '../api/server_finto.dart';
 
 void main() {
@@ -314,9 +315,9 @@ void main() {
     c,
     server,
   ) async {
-    c.read(tokenSessioneProvider.notifier).imposta('abc');
+    c.read(sessioneProvider.notifier).apri(sessioneProva(token: 'abc'));
     await avanza(tester);
-    c.read(tokenSessioneProvider.notifier).togli();
+    c.read(sessioneProvider.notifier).chiudi();
     await avanza(tester, cinqueSecondi);
 
     expect(server.richieste, hasLength(2));
