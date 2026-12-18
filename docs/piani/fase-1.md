@@ -7,14 +7,17 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P7 – Accesso: login, primo accesso, uscita (**Da fare**). P6 fatto il 16/12/2026
-  (da committare): servizio, barra e copertura del collegamento in `lib/core/connessione/`,
-  collegati al guscio provvisorio di `lib/avvio.dart`; la verifica passa (136 test). DFE-36 e
-  DFE-37 sono chiuse. Prova a mano facoltativa di P6 (DFE-35): ancora da fare.
-- Prossima azione: in una chat nuova Claude parte da P7, dalle sue Note per riprendere.
-- In attesa dell'utente: commit di P6; esito della prova a mano facoltativa; via libera al codice di
-  P7 (prima va riletto il passo e vanno presentate le decisioni che servono). Prima di P7-bis servono
-  il database `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend.
+- Passo corrente: P7 – Accesso: login, primo accesso, uscita (**Da fare**, decisioni confermate).
+  P6 è fatto e committato (servizio, barra e copertura del collegamento in
+  `lib/core/connessione/`, collegati al guscio provvisorio di `lib/avvio.dart`; 136 test). Il
+  18/12/2026 sono state confermate DFE-38 … DFE-43 (router già in P7, sessione, primo accesso,
+  uscita, chiusura della finestra, modulo di login con «mostra password»). Prova a mano facoltativa
+  di P6 (DFE-35): ancora da fare.
+- Prossima azione: con il via libera dell'utente, Claude scrive il codice di P7 partendo dalle sue
+  Note per riprendere.
+- In attesa dell'utente: **via libera esplicito al codice di P7** (le decisioni confermate non
+  bastano, CLAUDE.md); esito della prova a mano facoltativa di P6. Prima di P7-bis servono il
+  database `fratres_fe_test` (lo crea l'utente, una volta) e il comando di R-2 nel backend.
 
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
@@ -121,6 +124,12 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-35 | Indicatore: posizione e uso prima di P8 | Barra sottile in fondo alla finestra, su ogni schermata anche al login: pallino colorato e scritta «Collegato» / «Non collegato» (il colore non è l'unica informazione). In P6 servizio, barra e copertura stanno in `lib/core/connessione/` e si collegano al guscio provvisorio di `lib/avvio.dart`, così si vedono già con il backend acceso o spento; in P8 si spostano nel `builder` di `MaterialApp.router` senza cambiarli. Prova a mano facoltativa: l'utente spegne il backend locale e guarda la copertura. Alt.: indicatore nel menu laterale (non si vede al login); rimandare tutto il collegamento a P8 | Confermata (16/12/2026) | RNF-12, DFE-17 |
 | DFE-36 | Che testo mostra la copertura quando il Server risponde, ma non come da contratto? (pagina d'errore di un proxy, indirizzo sbagliato in `config.json`, corpo diverso da `{versione, database: "ok"}`, errori del Server diversi da `DATABASE_NON_RAGGIUNGIBILE`) | Un terzo motivo, «Risposta inattesa dal Server»: «Il Server ha risposto in modo inatteso (stato N). Avvisare l'amministratore di sistema.». Un certificato rifiutato ha il suo (`ErroreRete`, «Certificato del Server non valido»). Conta come tentativo fallito, come in DFE-32. Alt.: due soli testi (DFE-32) e questi casi sotto «non raggiungibile», che manda l'operatore a controllare la rete quando il guasto è altrove | Confermata (16/12/2026) | DFE-32, RNF-12 |
 | DFE-37 | Un PC revocato può restare bloccato dal controllo di `/stato`? | Non serve nessuna regola: letti README («Senza login») e codice del backend (`src/fratres/api/rotte/stato.py`, branch `develop`), `GET /stato` usa solo la sessione del database, non controlla `X-Dispositivo` né il token e non c'è un middleware che lo faccia. Un PC revocato vede quindi la copertura sparire e legge la revoca al login. Alt. scartata: deroga che conta come «collegato» un 403 `DISPOSITIVO_REVOCATO` su `/stato` (non può accadere). Da rivedere se il backend cambia | Chiusa, nessuna regola (16/12/2026) | DFE-28, README BE «Indirizzi» |
+| DFE-38 | Il router entra già in P7? Il piano di P7 chiede la protezione delle schermate dal `redirect`, ma `MaterialApp.router` era in P8 | Sì. Il guscio provvisorio di `lib/avvio.dart` diventa `MaterialApp.router`, con `GuscioConnessione` già nel suo `builder` (sposta DFE-35, che lo rimandava a P8). Rotte `/accesso`, `/accesso/primo` e `/` (pagina protetta provvisoria: «Accesso eseguito come Nome Cognome (ruolo)» e «Esci»). Il `GoRouter` si crea una volta sola, con `refreshListenable` alimentato dalla sessione (niente `ref.watch` della sessione nella creazione); il `redirect` risponde `null` se si è già nella pagina giusta; `/accesso/primo` senza un primo accesso in corso rimanda a `/accesso`. In P8 restano tema, `NavigationRail`, voci per ruolo, scala del testo e tastiera. Alt.: router in P8 e in P7 un `Navigator` provvisorio (la protezione andrebbe rifatta e «dopo l'uscita nessuna schermata protetta è raggiungibile» non sarebbe provabile) | Confermata (18/12/2026) | DFE-4, DFE-28, DFE-35 |
+| DFE-39 | Come si tiene la sessione, e che cosa fa il client quando il Server la chiude | `sessioneProvider` è la fonte unica: token, `id`, `nome`, `cognome`, `nomeUtente`, ruolo (enum dei quattro ruoli) e scala del testo. `tokenSessioneProvider` diventa un valore ricavato dalla sessione. La funzione «sessione non valida» di `ClientApi` riceve il token usato dalla richiesta e chiude la sessione **solo se coincide con quello attuale** (modifica al codice di P5: un 401 tardivo di una richiesta col token vecchio toglierebbe il token nuovo). Se il Server chiude la sessione, il login mostra «La sessione è terminata: …» con il messaggio del Server; i moduli aperti si perdono. Ruolo sconosciuto = `ErroreRispostaNonValida` e token non salvato; `scala_testo` fuori dai livelli vale 100 (DFE-23); `credenziale_offline` non si legge e `pc_di_sede` non si tiene (sono di FE-5). Il doppio invio dell'accesso si blocca nel notifier, non solo nell'interfaccia: se arrivano due risposte vale la prima. Alt.: token e sessione separati come in P5 (due stati che possono divergere); lasciare la funzione com'è, accettando il difetto del 401 tardivo | Confermata (18/12/2026) | DFE-7, DFE-28, 7.8 |
+| DFE-40 | Come si fa il primo accesso | Dopo il 409 `PRIMO_ACCESSO_RICHIESTO` si apre una schermata con **solo** nuova password e conferma (il codice è già stato scritto nel campo password del login). Il codice sta solo in memoria, in un provider che si distrugge da solo: mai nel router (`extra`), su disco o nel log; si cancella dopo il successo, con «Indietro», alla chiusura della sessione e della finestra. Il nome utente è quello esatto della richiesta che ha ricevuto il 409 e non si modifica. `POST /accesso/primo` con `nome_utente`, `codice`, `password`, `conferma_password`, `nome_dispositivo`; la risposta è quella del login, quindi si entra senza un secondo accesso. `PASSWORD_DIVERSE` si mostra sotto la conferma e `PASSWORD_NON_VALIDA` sotto la password, con il testo del Server (il Server segnala un errore alla volta, prima il primo; nessuno dei due consuma il codice). `CREDENZIALI_NON_VALIDE`, `UTENZA_BLOCCATA`, `DISPOSITIVO_REVOCATO` e `UTENZA_DISATTIVATA` riportano al login con il messaggio (un codice rigenerato nel frattempo conta come tentativo fallito e può portare al blocco). Alt.: chiedere di nuovo il codice sulla seconda schermata (più digitazioni, nessun vantaggio: resta comunque in memoria) | Confermata (18/12/2026) | 7.8, README BE «Autenticazione» |
+| DFE-41 | Che cosa fa «Esci» | Si legge il token e si chiude subito la sessione locale (l'operatore torna al login senza aspettare); poi `POST /accesso/uscita` con quel token passato **esplicitamente** (parametro nuovo di `ClientApi.chiedi`, che esclude la funzione «sessione non valida»), senza `mantieni_sessione` (DFE-7), un solo tentativo (DFE-26), esito ignorato e nessun errore mostrato. Perché: chiudendo prima e inviando dopo, la richiesta partirebbe senza `Authorization` e il Server non revocherebbe nulla; con un token già non valido il 401 farebbe comparire «La sessione è terminata» dopo un'uscita voluta. Se il Server non risponde il token è comunque già scartato dalla memoria. Il pulsante sta nella pagina provvisoria e passa al menu in P8. Alt.: aspettare la risposta prima di tornare al login (l'operatore resta bloccato se il Server cade); avvisare se l'uscita fallisce | Confermata (18/12/2026) | DFE-7, DFE-26, 7.8 |
+| DFE-42 | Che cosa succede alla chiusura della finestra | `AppLifecycleListener(onExitRequested)` alla radice dell'app: senza sessione, o con il Server non raggiungibile, si esce subito; altrimenti si prova l'uscita con un limite esterno di 3 s (il timeout di `chiedi` vale per ogni fase) e poi `AppExitResponse.exit`. Un solo `Future` condiviso: un secondo clic sulla «X» non fa partire una seconda uscita. **Limiti**: il motore Flutter di Windows avvisa solo per la chiusura dell'ultima finestra («X», Alt+F4), non per spegnimento o disconnessione di Windows, Gestione attività, crash o stop di `flutter run`: in quei casi la sessione resta valida sul Server (il token non scade), ma il token non esiste più da nessuna parte. Da riguardare in P9 e P10: uscita con una scrittura in corso. Da qui, su Linux, si prova solo la logica con un test; la prova sulla finestra è **a mano su Windows**. Alt.: nessuna uscita alla chiusura (contro DFE-7); attesa più lunga | Confermata (18/12/2026) | DFE-7, DFE-26, RNF-15 |
+| DFE-43 | Modulo di login e messaggi | Nome utente (spazi tolti ai lati, al massimo 100 caratteri) e password (mai ritagliata, al massimo 200, nascosta, senza correzione automatica né suggerimenti), con il pulsante **«mostra password»** (anche per nuova password e conferma del primo accesso; la password torna nascosta a ogni invio; raggiungibile con Tab). Invio invia il modulo; il pulsante è disattivato durante la richiesta; campi vuoti bloccati dal client. Dopo `CREDENZIALI_NON_VALIDE` la password si svuota, il nome resta e il focus va alla password. Per i codici del piano e per ogni altro codice si mostra il messaggio del Server in un riquadro sopra il modulo; rete e risposta illeggibile usano i testi di `errore_api.dart`. Suggerimento sotto la password: «Al primo accesso scrivere qui il codice ricevuto». `nome_dispositivo` = nome del computer troncato a 100 code point, `null` se vuoto. Il focus torna al primo campo quando il collegamento ritorna (nota di P6). Mai password o codice in `print`, log o testi di errore; nessun `LogInterceptor` di dio; controller svuotati e chiusi dopo l'esito. Il nome utente non si ricorda tra un avvio e l'altro. «Mostra password» non è nelle Specifiche: va riportato come suggerimento (7.8, RNF-15). Alt.: ricordare l'ultimo nome utente in `postazione.json` (su un PC condiviso lascia scritto chi ha lavorato per ultimo) | Confermata (18/12/2026) | 7.8, RNF-15, DFE-1, DFE-36 |
 
 ## Passi
 
@@ -249,7 +258,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     (`connessioneProvider`, `riprovaOra()`), `barra_connessione.dart`, `copertura_connessione.dart`
     (`GuscioConnessione`, da mettere nel `builder` dell'app). Le prove sono in
     `test/core/connessione/`; `ServerFinto` ha ora `Attende` e `accoda`.
-  - **P8**: nel `builder` di `MaterialApp.router` basta `GuscioConnessione(child: child!)`, come in
+  - **P7** (DFE-38, 18/12/2026): nel `builder` di `MaterialApp.router` basta `GuscioConnessione(child: child!)`, come in
     `_AppProvvisoria`; il guscio guarda `connessioneProvider` dal primo istante, quindi il servizio
     parte con l'app. Il `Navigator` resta sempre montato nello stesso punto: non toccare la
     struttura `Column > Expanded > Stack > [ExcludeSemantics > ExcludeFocus > child, copertura]`.
@@ -270,22 +279,36 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     riaccende e la copertura sparisce; con il testo al 150 % nulla si taglia.
 
 ### P7 – Accesso: login, primo accesso, uscita
-- Stato: Da fare
-- Specifiche: 7.8, RNF-15; README del backend («Autenticazione»)
-- Cosa: schermata di login; flusso del primo accesso (409 `PRIMO_ACCESSO_RICHIESTO` apre la
-  schermata del codice e della nuova password, con `PASSWORD_DIVERSE` e `PASSWORD_NON_VALIDA`
-  mostrati dove servono); uscita; messaggi per 423 `UTENZA_BLOCCATA`, 403 `DISPOSITIVO_REVOCATO`,
-  403 `UTENZA_DISATTIVATA`, 401 `CREDENZIALI_NON_VALIDE`; sessione secondo DFE-7 (uscita anche alla chiusura della finestra,
-  niente `mantieni_sessione` né `credenziale_offline`); protezione
-  delle schermate dal `redirect` del router. Nessuna password o codice in `print` o log.
-- File: `lib/features/accesso/`, `test/features/accesso/`.
-- Fatto quando: test su ogni esito elencato sopra; la password non compare in nessun testo di
-  errore; dopo l'uscita nessuna schermata protetta è raggiungibile; **prova a mano** contro il
-  backend locale con un'utenza sintetica creata dal comando di amministrazione (l'utente
-  descrive l'esito).
+- Stato: Da fare (decisioni DFE-38 … DFE-43 confermate il 18/12/2026; manca il via libera al codice)
+- Specifiche: 7.8, RNF-15; README del backend («Autenticazione», «Errori»)
+- Cosa: router e guscio (DFE-38); sessione e correzione di `ClientApi` (DFE-39); schermata di
+  login; primo accesso (DFE-40); uscita (DFE-41); chiusura della finestra (DFE-42); modulo,
+  «mostra password» e messaggi (DFE-43), con 401 `CREDENZIALI_NON_VALIDE`, 423 `UTENZA_BLOCCATA`,
+  403 `DISPOSITIVO_REVOCATO`, 403 `UTENZA_DISATTIVATA`, 422 `PASSWORD_DIVERSE` e
+  `PASSWORD_NON_VALIDA`. Niente `mantieni_sessione` né `credenziale_offline` (DFE-7). Nessuna
+  password o codice in `print` o log.
+- File: `lib/avvio.dart`, `lib/core/api/` (`client_api.dart`, `provider_api.dart`),
+  `lib/features/accesso/` (`dati/`, `dominio/`, `interfaccia/`), `test/features/accesso/`,
+  `test/avvio_test.dart`, `test/core/api/`.
+- Fatto quando: test su ogni esito elencato sopra; la password non compare in nessun testo
+  dell'albero dei widget (password sintetica); il 401 di una richiesta col token vecchio dopo un
+  nuovo accesso non chiude la sessione nuova; l'uscita con il token già non valido non mostra
+  «La sessione è terminata»; dopo l'uscita nessuna pagina protetta è raggiungibile, nemmeno con
+  `go('/')`; `/accesso/primo` senza primo accesso in corso rimanda a `/accesso`; il doppio invio
+  vale una volta; la logica della chiusura della finestra (senza sessione esce subito, un solo
+  `Future`, limite di 3 s); `.\scripts\verifica.ps1` passa; **prova a mano su Windows** contro il
+  backend locale con un'utenza sintetica creata dal comando di amministrazione: login, primo
+  accesso, credenziali errate, «mostra password», Esci, chiusura con la «X» (il Server deve
+  registrare l'uscita) e blocco del collegamento sul login (l'utente descrive l'esito).
 - Note per riprendere (da P4, 14/12/2026): al login si invia `Postazione.nomeComputer` come
   `nome_dispositivo` (al massimo 100 caratteri per il backend). La prova a mano richiede che
   l'avvio legga già la configurazione: fatto in P5 (`lib/avvio.dart`).
+- Note per riprendere (18/12/2026): il backend (`develop`) risponde a `POST /accesso/primo` come al
+  login e a `POST /accesso/uscita` con 204 senza corpo; `PASSWORD_NON_VALIDA` ha `dettagli`
+  `[{"difetto": …}]` (si usa il messaggio del Server). Il `GoRouter` va creato una sola volta.
+  Test del guscio: aggiornare `test/avvio_test.dart` (non cambiare la struttura
+  `Column > Expanded > Stack` di `GuscioConnessione`). In P8: tema, menu, scala e tastiera sopra
+  questo router; la pagina protetta provvisoria si sostituisce.
 
 ### P7-bis – Prove di integrazione col backend
 - Stato: Da fare
@@ -302,7 +325,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 ### P8 – Guscio dell'app, ruoli, scala del testo e tastiera
 - Stato: Da fare
 - Specifiche: RF-21, 7.7, RNF-10
-- Cosa: `MaterialApp.router`, tema (DFE-17), `NavigationRail` con le voci dal ruolo, pagina di
+- Cosa: tema (DFE-17) sopra il `MaterialApp.router` e il guscio di connessione già creati in P7
+  (DFE-38), `NavigationRail` con le voci dal ruolo, pagina di
   LIVELLO_3 senza funzioni; `TextScaler` impostato con `MediaQuery` alla radice, livelli 85–150 %,
   Ctrl +, Ctrl −, Ctrl 0 e selettore; il valore della postazione prevale su quello del login
   (DFE-14); tastiera di base: Tab tra i campi, Invio per accedere (DFE-1). La scelta del menu sta in un solo
@@ -378,3 +402,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 16/12/2026 | P5 | Confermate DFE-25 … DFE-31. Client `dio` con intestazioni e busta degli errori (`ErroreServer`, `ErroreRete`, `ErroreRispostaNonValida`), `ServizioScrittura` con `Operazione` riusata nei ritentativi, formattatore delle date con offset, `tokenSessioneProvider`, ritento di Riverpod disattivato, avvio che legge configurazione e postazione (`lib/avvio.dart`). Tolto il segnaposto `lib/core/api/api.dart`. Verifica passata (105 test); nessuna prova a mano: l'app in esecuzione mostra ancora la finestra provvisoria | `feat(api): aggiunge il livello API, gli errori e il servizio di scrittura` |
 | 16/12/2026 | P6 | Analizzate e confermate DFE-32 … DFE-35 (che cosa è «non collegato», avvio in verifica, copertura, indicatore e uso prima di P8); riletto `GET /stato` nel backend (200 con `database: "ok"` oppure 503 `DATABASE_NON_RAGGIUNGIBILE`). P6 riscritto con le regole e le note per riprendere. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di P6 sull'indicatore di connessione` |
 | 16/12/2026 | P6 | Aggiunte DFE-36 (terzo testo per le risposte inattese) e DFE-37 (chiusa: `GET /stato` non controlla il dispositivo, letto nel backend). Servizio di connessione, barra e copertura in `lib/core/connessione/`, collegati al guscio provvisorio; `avvia` accetta `sostituzioni` per i test; `ServerFinto` con `Attende` e `accoda`. Verifica passata (136 test, fatta con i comandi di `scripts/verifica.ps1` perché qui non c'è PowerShell); prova a mano facoltativa non ancora fatta | `feat(connessione): aggiunge indicatore di collegamento e copertura` |
+| 18/12/2026 | P7 | Letti README del backend («Autenticazione», «Errori»), `accesso.py` e Specifiche 7.8; parere dell'Advisor (Opus) sulla bozza. Confermate DFE-38 … DFE-43 (router in P7, sessione con correzione del 401 tardivo, primo accesso, uscita con token esplicito, chiusura della finestra e suoi limiti, modulo con «mostra password»). P7 riscritto con criteri e note per riprendere; P8 allineato. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di P7 sull'accesso` |
