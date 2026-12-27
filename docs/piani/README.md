@@ -32,6 +32,19 @@ l'installazione sul Server).
 Stati della fase: Da iniziare · In preparazione (piano scritto, decisioni aperte) · In corso ·
 Conclusa.
 
+## Da riprendere nei piani
+Novità del backend da tenere presenti scrivendo il piano di una fase; il contratto sta nel suo
+README.
+
+- **FE-3, pannello «Avvisi»: copie di sicurezza** (27/12/2026). C'è un gruppo in più,
+  `copie_di_sicurezza`, con voci che non si segnano come gestite e tipi che il client non conosce
+  da ignorare: README del backend, sezione «Copie di sicurezza».
+- **Ogni fase: riletture automatiche** (27/12/2026). La prima richiesta del giorno di una persona
+  fa partire la copia di sicurezza; quelle che il client fa da solo sono escluse dal backend una
+  per una (lettura della coda, battito, `/modifiche`, `/copia-locale`, flusso degli eventi). Se il
+  client aggiunge un'altra rilettura automatica, per esempio del contatore degli avvisi, va
+  segnalata al backend (BK-17, piano `..\FratresManagerBE\docs\piani\backup.md`).
+
 ## Come si lavora con un piano
 
 ### Chi esegue cosa: comandi consentiti e vietati
