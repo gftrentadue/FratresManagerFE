@@ -150,7 +150,7 @@ void main() {
             .selectedIndex,
         1,
       );
-      expect(find.text('Questa funzione è in preparazione.'), findsOneWidget);
+      expect(find.text('Nessuna voce da mostrare.'), findsOneWidget);
 
       await tester.tap(voce('Dispositivi'));
       await lascia(tester);
@@ -234,21 +234,8 @@ void main() {
       });
     }
 
-    // Utenze (P9) e Dispositivi (P10) hanno le loro prove a 150 %.
-    testWidgets('la pagina segnaposto del registro', (tester) async {
-      final c = await entraComeRuolo(
-        tester,
-        'AMMINISTRATORE_SISTEMA',
-        scala: 150,
-      );
-
-      c.read(routerProvider).go(percorsoRegistro);
-      await lascia(tester);
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('Questa funzione è in preparazione.'), findsOneWidget);
-    });
-
+    // Utenze (P9), Dispositivi (P10) e Registro (P10-bis) hanno le loro prove
+    // a 150 %.
     testWidgets('con l\'avviso della scala non salvata nella barra', (
       tester,
     ) async {

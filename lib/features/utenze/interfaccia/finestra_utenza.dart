@@ -8,7 +8,14 @@ import '../dominio/azioni_utenza.dart';
 import '../dominio/utenza.dart';
 
 /// Che cosa l'operatore ha scelto nella finestra «Utenza».
-enum AzioneScelta { modifica, disattiva, reimposta, riattiva, generaCodice }
+enum AzioneScelta {
+  modifica,
+  disattiva,
+  reimposta,
+  riattiva,
+  generaCodice,
+  registro,
+}
 
 /// La finestra «Utenza» (DFE-54, DFE-55): i dati della riga e le azioni.
 /// Un'azione non ammessa resta, disattivata, con la ragione scritta sotto.
@@ -80,6 +87,12 @@ class FinestraUtenza extends ConsumerWidget {
                 'Genera codice',
                 azioni?.generaCodice,
                 AzioneScelta.generaCodice,
+              ),
+              // È una lettura: c'è anche dove le azioni non sono ammesse.
+              azione(
+                'Modifiche nel registro',
+                const Azione.consentita(),
+                AzioneScelta.registro,
               ),
             ],
           ),

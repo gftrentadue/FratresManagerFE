@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/provider_api.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
+import '../../../core/navigazione/voci_menu.dart';
 import '../dati/elenco_utenze.dart';
 import '../dominio/azioni_utenza.dart';
 import '../dominio/utenza.dart';
@@ -88,6 +90,8 @@ class _StatoPaginaUtenze extends ConsumerState<PaginaUtenze> {
         await _conferma(utenza, AzioneConferma.riattiva);
       case AzioneScelta.generaCodice:
         await _mostraCodice(utenza.id, utenza.nomeUtente);
+      case AzioneScelta.registro:
+        context.go(percorsoRegistroRiga(tabella: 'utente', idRiga: utenza.id));
     }
   }
 

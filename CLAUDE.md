@@ -49,7 +49,7 @@ stesso commit), `flutter analyze` (fallisce anche sulle sole segnalazioni inform
 ## Struttura del codice (DFE-9)
 - `lib/core/`: parti comuni, in `configurazione/`, `api/`, `errori/`, `tema/`, `scala/`,
   `connessione/`, `interfaccia/` (widget comuni: riquadro dei messaggi, finestre di
-  conferma, voci delle finestre, date) e `navigazione/` (menu, guscio, pagine segnaposto, conferma alla chiusura).
+  conferma, voci delle finestre, date) e `navigazione/` (menu, guscio, pagina senza funzioni, conferma alla chiusura).
 - `lib/features/<area>/` (`accesso`, `utenze`, `dispositivi`, `registro`): `dati/` (repository),
   `dominio/` (modelli), `interfaccia/` (schermate).
 - `test/`: stessa struttura di `lib/`.

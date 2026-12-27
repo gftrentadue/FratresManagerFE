@@ -7,15 +7,15 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P10 – Dispositivi (**In corso**: codice e prove automatiche finiti il 27/12/2026, manca la prova a
-  mano, DFE-44); segue P10-bis (registro), non iniziato. P7, P8 e P9 hanno il codice committato (P9: `5906521`) ma
-  restano «In corso» per la stessa prova. Verifica del 27/12/2026 sul PC Windows: passata, 447 test.
-- Prossima azione: l'utente fa il commit di P10; P10-bis parte con il suo via libera. Le prove a mano di P9 vanno fatte
-  su questa versione: P10 ne ha spostato le finestre in `lib/core/` e corretto la conferma del lavoro in sospeso.
-- In attesa dell'utente: il via libera a P10-bis; la richiesta R-3 (blocca solo il filtro per operazione); le prove
-  a mano in sospeso; per P7-bis il database `fratres_fe_test` e la chiave `FRATRES_FE_TEST_DATABASE_URL` nel `.env` del
-  backend (il comando di R-2 ora c'è). Backend: al 18/12 `feature/fase_7` non era in `develop` (da confermare se lo è
-  ora); il checkout attuale è `feature/backup`, il cui README contiene già il contratto usato dal client.
+- Passo corrente: P10-bis – Registro delle modifiche (**In corso**: codice e prove automatiche finiti il 27/12/2026,
+  manca la prova a mano, DFE-44). Anche P7, P8, P9 e P10 hanno il codice committato ma restano «In corso» per la stessa
+  prova. Verifica del 27/12/2026 sul PC Windows: passata, 482 test.
+- Prossima azione: l'utente fa il commit di P10-bis; poi le prove a mano in sospeso e P7-bis. Le prove a mano di P9 e
+  P10 vanno fatte su questa versione: le finestre «Utenza» e «PC» hanno un pulsante in più.
+- In attesa dell'utente: la richiesta R-3 (blocca solo il filtro per operazione); le prove a mano in sospeso; per
+  P7-bis il database `fratres_fe_test` e la chiave `FRATRES_FE_TEST_DATABASE_URL` nel `.env` del backend (il comando di
+  R-2 ora c'è). Backend: al 18/12 `feature/fase_7` non era in `develop` (da confermare se lo è ora); il checkout attuale
+  è `feature/backup`, il cui README contiene già il contratto usato dal client.
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
 mostra sempre se è collegato al Server e, se non lo è, non lascia lavorare; permette login, primo
@@ -355,7 +355,9 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   Server, primo accesso dell'amministratore, login, uscita, credenziali errate, sessione chiusa.
   P9 e P10 aggiungono i propri casi (per P10: elenco dei PC, rinomina, «sede», revoca e
   riammissione di un secondo identificativo di PC, rifiuto della revoca del PC in uso, avviso di PC
-  già revocato, `LAVORO_IN_SOSPESO` con i `dettagli` a elenco dopo un battito e reinvio con la conferma). Prima servono il database `fratres_fe_test` e il comando di R-2.
+  già revocato, `LAVORO_IN_SOSPESO` con i `dettagli` a elenco dopo un battito e reinvio con la conferma; per P10-bis:
+  pagina successiva con `prima_di`, filtro tabella più riga dopo una modifica, `dal` e `al` con il fuso, 403 per L2).
+  Prima servono il database `fratres_fe_test` e il comando di R-2.
 - File: `scripts/integrazione.ps1`, `test_integrazione/`.
 - Fatto quando: `.\scripts\integrazione.ps1`, eseguita da Claude, passa due volte di seguito,
   ogni volta partendo dal database pulito.
@@ -515,7 +517,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     prove di «Procedi comunque» sulla revoca, di Invio sulla riga e del grigio dei revocati.
 
 ### P10-bis – Registro delle modifiche
-- Stato: Da fare (dopo P10)
+- Stato: In corso (codice e prove automatiche finiti il 27/12/2026; manca la prova a mano su Windows, DFE-44: il
+  passo non è «Fatto» finché l'utente non ne riporta l'esito)
 - Specifiche: 7.5, 7.8; README del backend («Registro»)
 - Cosa: pagina Registro, per L1 e AMM: elenco e pagine (DFE-65), dettaglio di una voce (DFE-66), filtri e
   «Modifiche nel registro» nelle finestre «PC» e «Utenza» (DFE-67); «+» del fuso scritto `%2B`. Sostituisce il
@@ -530,6 +533,18 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   - I campi della risposta di `GET /registro` stanno nei modelli di `/api/v1/docs` (letti in `registro.py`).
   - Voce di registro: `id, tabella, id_riga, operazione, valori_prima, valori_dopo, versione, ora_modifica, utente_id,
     dispositivo_id, data_ora, autore {id, nome, cognome, nome_utente}, nome_dispositivo`; molti possono essere `null`.
+  - **Fatto** (27/12/2026): `lib/features/registro/` con `dominio/` (voce e confronto dei campi, filtri, nomi delle
+    tabelle), `dati/` (repository; elenco a pagine, con i filtri di apertura come chiave del provider) e
+    `interfaccia/` (pagina e dettaglio). `percorsoRegistroRiga` in `core/navigazione/` porta da «PC» e «Utenza» a
+    `/registro?tabella=…&id_riga=…`. Tolta `PaginaInPreparazione`.
+  - **Scelte di dettaglio** non scritte nelle decisioni (nel segno di DFE-65 … DFE-67): la tendina «Tabella» è in ordine
+    alfabetico, senza le tabelle tecniche (registro, cancellazioni, sessioni, operazioni applicate, contatori, code),
+    e una tabella sconosciuta arrivata da una voce si aggiunge da sé; «Modifiche di questa riga» azzera gli altri
+    filtri; cambiare tabella toglie il filtro per riga; togliere il segno della riga lascia la tabella e scarta le
+    scelte non ancora applicate; con «Al» prima di «Dal» «Filtra» è spento; il calendario parte da oggi; un filtro
+    nuovo svuota subito l'elenco. Gli autori si leggono da `GET /utenti` con un modello proprio: l'utente di sistema
+    non è in quell'elenco, quindi compare come autore ma non si può scegliere nel filtro.
+  - La rilettura è dell'advisor della sessione, non di un agente Opus: nessun punto bloccante.
 
 ### P11 – Chiusura della fase
 - Stato: Da fare
@@ -565,6 +580,9 @@ un'utenza sintetica creata dal comando di amministrazione (DFE-44). L'utente des
 | P10 | Con un secondo PC (o un secondo account Windows): revocarlo mentre lavora (torna al login e non rientra), riammetterlo (rientra, senza «sede»); revocare da due finestre lo stesso PC («Questo PC è già revocato.») | Da fare |
 | P10 | Lavoro in sospeso. Il client non manda ancora il battito (arriva col lavoro senza rete): da `/api/v1/docs`, con un accesso fatto con un altro `X-Dispositivo`, mettere «sede» a quel PC dal gestionale e mandare `PUT /dispositivi/mio/coda` con `in_attesa` 2; poi revocarlo o togliergli «sede»: la conferma mostra nome del PC e operazioni (dopo 5 minuti senza battiti anche la nota sul silenzio) e «Procedi comunque» riesce | Da fare |
 | P10 | Aspetto a 150 % (nomi lunghi, revocati in grigio), Tab su una riga e Invio, «Aggiorna», errore con il backend spento senza che l'elenco si svuoti | Da fare |
+| P10-bis | Pagina Registro come L1 e amministratore: elenco, «Carica precedenti» con più di 50 voci vere, filtri per autore, tabella e giorni (anche «Al» uguale a oggi), «Azzera» e «Aggiorna» | Da fare |
+| P10-bis | Dettaglio di una modifica, di un accesso e di un `CONFLITTO` (due finestre sulla stessa utenza); «Modifiche di questa riga»; «Modifiche nel registro» da «PC» e da «Utenza», anche come L1; dal menu «Registro» si torna all'elenco intero | Da fare |
+| P10-bis | Aspetto a 150 % (tendine aperte: i nomi lunghi finiscono con i puntini, segno della riga, calendario), Tab su una riga e Invio, backend spento durante «Carica precedenti» | Da fare |
 
 ## Richieste al backend
 Non si modificano file del backend da questo piano: l'utente decide se e dove portarle.
@@ -598,3 +616,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 18/12/2026 | P9 | `git fetch`: nessun aggiornamento (arriva solo `origin/develop`, indietro rispetto al branch). Codice di P9 (DFE-54 … DFE-60): pagina Utenze, finestre di dettaglio, creazione/modifica, conferme, codice di primo accesso; `InvioScrittura` per operazione, «Riprova» e `LAVORO_IN_SOSPESO`. Prove (88 test nuovi), verifica passata con i comandi di `scripts/verifica.ps1` (qui non c'è PowerShell): 393 test, nessuna segnalazione. Rilettura dell'Advisor (Opus) e correzioni; collegato il repository del backend (`feature/fase_7`) e riletto il contratto di `/utenti`; confermate e applicate sei decisioni (5xx incerto, `silenzioso`, appunti, ruolo obbligatorio, `RiquadroMessaggio` in `core`, conferma alla chiusura con scrittura in corso). Prova a mano su Windows in sospeso (DFE-44) | `feat(utenze): aggiunge la gestione delle utenze` |
 | 27/12/2026 | P10 | Controllati i blocchi: nessuno. `scripts\verifica.ps1` passa sul PC Windows (396 test, 0 file riscritti). Letti contratto di `/dispositivi` e `/registro` e Specifiche 5.7, 7.5, 7.7, 7.8; parere dell'Advisor. Confermate DFE-61 … DFE-68; P10 diviso in P10 (dispositivi) e P10-bis (registro); R-2 risolta nel backend; aggiunta R-3. Nessun codice | `docs(piani): conferma le decisioni di P10 su dispositivi e registro` |
 | 27/12/2026 | P10 | Pagina Dispositivi (DFE-61 … DFE-63) e parti comuni di P9 in `lib/core/` (DFE-64). Rilettura con Opus: corretta la lettura dei `dettagli` di `LAVORO_IN_SOSPESO` (errore di P9) e aggiunte le prove mancanti. `scripts\verifica.ps1` passa (447 test). Manca la prova a mano | `feat(dispositivi): aggiunge la gestione dei PC e corregge i dettagli del lavoro in sospeso` |
+| 27/12/2026 | P10-bis | Pagina Registro (DFE-65 … DFE-67): elenco a pagine, dettaglio, filtri, «Modifiche nel registro» da «PC» e «Utenza»; tolti i segnaposto. Rilettura dell'advisor. `scripts\verifica.ps1` passa (482 test). Manca la prova a mano | `feat(registro): aggiunge la consultazione del registro delle modifiche` |

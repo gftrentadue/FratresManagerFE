@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/provider_api.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
+import '../../../core/navigazione/voci_menu.dart';
 import '../dati/elenco_dispositivi.dart';
 import '../dominio/pc.dart';
 import 'esito_pc.dart';
@@ -41,8 +43,12 @@ class _StatoPaginaDispositivi extends ConsumerState<PaginaDispositivi> {
       builder: (_) => FinestraPc(pc: pc),
     );
     if (scelta == null || !mounted) return;
+    if (scelta == AzioneSuPc.registro) {
+      context.go(percorsoRegistroRiga(tabella: 'dispositivo', idRiga: pc.id));
+      return;
+    }
     final conferma = switch (scelta) {
-      AzioneSuPc.rinomina => null,
+      AzioneSuPc.rinomina || AzioneSuPc.registro => null,
       AzioneSuPc.cambiaSede =>
         pc.sede ? AzioneConfermaPc.togliSede : AzioneConfermaPc.mettiSede,
       AzioneSuPc.revoca => AzioneConfermaPc.revoca,

@@ -24,6 +24,8 @@ import 'features/accesso/dominio/primo_accesso_in_corso.dart';
 import 'features/accesso/interfaccia/schermata_login.dart';
 import 'features/accesso/interfaccia/schermata_primo_accesso.dart';
 import 'features/dispositivi/interfaccia/pagina_dispositivi.dart';
+import 'features/registro/dominio/filtri_registro.dart';
+import 'features/registro/interfaccia/pagina_registro.dart';
 import 'features/utenze/interfaccia/pagina_utenze.dart';
 
 const percorsoAccesso = '/accesso';
@@ -87,8 +89,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: percorsoRegistro,
-            builder: (context, stato) =>
-                const PaginaInPreparazione(titolo: 'Registro'),
+            // La chiave fa ripartire la pagina quando cambia la riga chiesta.
+            builder: (context, stato) => PaginaRegistro(
+              key: ValueKey(stato.uri.query),
+              iniziali: FiltriRegistro.daIndirizzo(stato.uri.queryParameters),
+            ),
           ),
           GoRoute(
             path: percorsoDispositivi,

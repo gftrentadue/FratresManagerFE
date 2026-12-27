@@ -12,3 +12,7 @@ String testoData(DateTime istante) =>
 
 String testoDataOra(DateTime istante) =>
     '${testoData(istante)} ${_due(istante.hour)}:${_due(istante.minute)}';
+
+/// Con i secondi, per il registro (DFE-65).
+String testoDataOraSecondi(DateTime istante) =>
+    '${testoDataOra(istante)}:${_due(istante.second)}';

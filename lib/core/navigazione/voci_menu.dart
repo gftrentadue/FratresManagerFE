@@ -6,6 +6,15 @@ const percorsoUtenze = '/utenze';
 const percorsoRegistro = '/registro';
 const percorsoDispositivi = '/dispositivi';
 
+/// Il registro filtrato sulla storia di una riga (DFE-67).
+String percorsoRegistroRiga({
+  required String tabella,
+  required String idRiga,
+}) => Uri(
+  path: percorsoRegistro,
+  queryParameters: {'tabella': tabella, 'id_riga': idRiga},
+).toString();
+
 /// La pagina di chi non ha funzioni in questa versione (DFE-50).
 const percorsoNessunaFunzione = '/';
 

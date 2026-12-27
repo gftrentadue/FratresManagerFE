@@ -9,7 +9,7 @@ import '../../../core/interfaccia/voci_finestra.dart';
 import '../dominio/pc.dart';
 
 /// Che cosa l'operatore ha scelto nella finestra «PC».
-enum AzioneSuPc { rinomina, cambiaSede, revoca, riammetti }
+enum AzioneSuPc { rinomina, cambiaSede, revoca, riammetti, registro }
 
 /// La finestra «PC» (DFE-61, DFE-62): i dati della riga e le azioni. Un'azione
 /// non ammessa resta, disattivata, con la ragione scritta sotto.
@@ -71,6 +71,11 @@ class FinestraPc extends ConsumerWidget {
                 )
               else
                 azione('Revoca', azioni.revoca, AzioneSuPc.revoca),
+              azione(
+                'Modifiche nel registro',
+                const Azione.consentita(),
+                AzioneSuPc.registro,
+              ),
             ],
           ),
         ),

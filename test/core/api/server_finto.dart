@@ -166,8 +166,9 @@ class ServerFinto implements HttpClientAdapter {
 
 /// Server finto con una coda di esiti per ogni indirizzo (`'POST /accesso'`),
 /// per le prove dove le richieste di `/stato` (P6) e quelle dell'utente si
-/// mescolano. `GET /stato` risponde sempre «collegato», `GET /utenti` e
-/// `GET /dispositivi` con un elenco vuoto, se non sono programmati.
+/// mescolano. `GET /stato` risponde sempre «collegato»; `GET /utenti`,
+/// `GET /dispositivi` e `GET /registro` con un elenco vuoto, se non sono
+/// programmati.
 class ServerPerPercorso extends ServerFinto {
   ServerPerPercorso(Map<String, List<Esito>> esiti)
     : _perPercorso = {
@@ -201,6 +202,7 @@ class ServerPerPercorso extends ServerFinto {
     // La pagina Utenze si apre da sola dopo il login (P9).
     if (chiave == 'GET /utenti') return Risponde.json(<Object?>[]);
     if (chiave == 'GET /dispositivi') return Risponde.json(<Object?>[]);
+    if (chiave == 'GET /registro') return Risponde.json(<Object?>[]);
     throw StateError('Nessun esito programmato per $chiave.');
   }
 }
