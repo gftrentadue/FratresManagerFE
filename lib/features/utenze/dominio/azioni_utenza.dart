@@ -1,17 +1,8 @@
 import '../../../core/api/sessione.dart';
+import '../../../core/interfaccia/azione.dart';
 import 'utenza.dart';
 
-/// Un'azione sull'utenza: ammessa, oppure no con la ragione scritta (DFE-55).
-/// Un'azione non ammessa non sparisce dalla schermata.
-final class Azione {
-  const Azione.consentita() : consentita = true, motivo = null;
-  const Azione.negata(String this.motivo) : consentita = false;
-
-  final bool consentita;
-
-  /// Perché non si può, in italiano; `null` se l'azione è ammessa.
-  final String? motivo;
-}
+export '../../../core/interfaccia/azione.dart';
 
 /// Che cosa può fare l'operatore su una riga dell'elenco.
 final class AzioniUtenza {

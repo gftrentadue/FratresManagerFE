@@ -748,11 +748,13 @@ void main() {
                 409,
                 'LAVORO_IN_SOSPESO',
                 messaggio: 'Un PC ha ancora lavoro da inviare.',
-                dettagli: {
-                  'dispositivo': 'PC-SEDE-1',
-                  'operazioni': 4,
-                  'silenzioso': false,
-                },
+                dettagli: [
+                  {
+                    'dispositivo': 'PC-SEDE-1',
+                    'operazioni': 4,
+                    'silenzioso': false,
+                  },
+                ],
               ),
               Risponde.json(rispostaScritturaProva(versione: 4)),
             ],
@@ -1275,11 +1277,13 @@ void main() {
               messaggio:
                   'Un PC di sede ha ancora operazioni di questo utente da '
                   'inviare al Server: se procedi potrebbero andare perse.',
-              dettagli: {
-                'dispositivo': 'PC-SEDE-PRINCIPALE',
-                'operazioni': 12,
-                'silenzioso': true,
-              },
+              dettagli: [
+                {
+                  'dispositivo': 'PC-SEDE-PRINCIPALE',
+                  'operazioni': 12,
+                  'silenzioso': true,
+                },
+              ],
             ),
           ],
           'POST /utenti/$_idAnna/codice-primo-accesso': [
@@ -1485,11 +1489,19 @@ void main() {
               409,
               'LAVORO_IN_SOSPESO',
               messaggio: 'Un PC non risponde da qualche minuto.',
-              dettagli: {
-                'dispositivo': 'PC-SEDE',
-                'operazioni': null,
-                'silenzioso': true,
-              },
+              // Lo stesso utente può avere lavoro su più PC.
+              dettagli: [
+                {
+                  'dispositivo': 'PC-SEDE',
+                  'operazioni': null,
+                  'silenzioso': true,
+                },
+                {
+                  'dispositivo': 'PC-SALA',
+                  'operazioni': 2,
+                  'silenzioso': false,
+                },
+              ],
             ),
           ],
         },
@@ -1505,7 +1517,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('operazioni da inviare'), findsNothing);
+      expect(
+        find.textContaining('PC: PC-SALA, operazioni da inviare: 2'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('dopo la consegna gli appunti con il codice si svuotano', (

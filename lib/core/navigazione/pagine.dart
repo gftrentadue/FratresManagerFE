@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'blocco_utente.dart';
 
-/// Pagina segnaposto di una voce di menu: P9 e P10 la sostituiscono.
+/// Pagina segnaposto di una voce di menu non ancora fatta (il registro, P10-bis).
 class PaginaInPreparazione extends StatelessWidget {
   const PaginaInPreparazione({super.key, required this.titolo});
 

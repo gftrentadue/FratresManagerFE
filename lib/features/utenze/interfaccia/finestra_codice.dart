@@ -6,11 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/errore_api.dart';
 import '../../../core/api/provider_api.dart';
+import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
 import '../dati/repository_utenze.dart';
 import '../dominio/codice_primo_accesso.dart';
 import 'esito_finestra.dart';
-import 'finestra_protetta.dart';
 
 /// L'offerta di generare il codice subito dopo creazione, reimpostazione o
 /// riattivazione (DFE-56, DFE-59). Si chiude con `true` se l'operatore vuole

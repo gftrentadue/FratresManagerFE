@@ -1,30 +1,23 @@
-import '../../../core/api/errore_api.dart';
-import '../../../core/api/operazione.dart';
-import '../../../core/api/servizio_scrittura.dart';
+import 'errore_api.dart';
+import 'operazione.dart';
+import 'servizio_scrittura.dart';
 
-/// Il 409 `LAVORO_IN_SOSPESO`: un PC di sede ha ancora operazioni di
-/// quell'utente da inviare (DFE-58). `dettagli` resta grezzo nell'errore; qui
-/// si legge in modo prudente, perché il testo vero è quello del Server.
-class LavoroInSospeso {
-  const LavoroInSospeso({
+/// Un PC che ha ancora lavoro da inviare: una voce dei `dettagli` di
+/// `LAVORO_IN_SOSPESO`.
+class PcInSospeso {
+  const PcInSospeso({
     this.dispositivo,
     this.operazioni,
     this.silenzioso = false,
   });
 
-  /// `null` se [errore] non è un `LAVORO_IN_SOSPESO`.
-  static LavoroInSospeso? daErrore(ErroreApi errore) {
-    if (errore is! ErroreServer || errore.codice != 'LAVORO_IN_SOSPESO') {
-      return null;
-    }
-    final dettagli = errore.dettagli;
-    if (dettagli is! Map) return const LavoroInSospeso();
-    final dispositivo = dettagli['dispositivo'];
-    final operazioni = dettagli['operazioni'];
-    return LavoroInSospeso(
+  factory PcInSospeso._daVoce(Map<Object?, Object?> voce) {
+    final dispositivo = voce['dispositivo'];
+    final operazioni = voce['operazioni'];
+    return PcInSospeso(
       dispositivo: dispositivo is String ? dispositivo : null,
       operazioni: operazioni is int ? operazioni : null,
-      silenzioso: dettagli['silenzioso'] == true,
+      silenzioso: voce['silenzioso'] == true,
     );
   }
 
@@ -54,13 +47,40 @@ class LavoroInSospeso {
   }
 }
 
+/// Il 409 `LAVORO_IN_SOSPESO`: uno o più PC di sede hanno ancora operazioni da
+/// inviare (DFE-58, DFE-63). `dettagli` resta grezzo nell'errore; qui si legge
+/// in modo prudente, perché il testo vero è quello del Server.
+class LavoroInSospeso {
+  const LavoroInSospeso([this.pc = const []]);
+
+  /// `null` se [errore] non è un `LAVORO_IN_SOSPESO`. Le voci di forma diversa
+  /// si saltano: il «Procedi comunque» resta.
+  static LavoroInSospeso? daErrore(ErroreApi errore) {
+    if (errore is! ErroreServer || errore.codice != 'LAVORO_IN_SOSPESO') {
+      return null;
+    }
+    final dettagli = errore.dettagli;
+    if (dettagli is! List) return const LavoroInSospeso();
+    return LavoroInSospeso([
+      for (final voce in dettagli)
+        if (voce is Map) PcInSospeso._daVoce(voce),
+    ]);
+  }
+
+  /// Per un utente possono essere più di uno.
+  final List<PcInSospeso> pc;
+
+  /// Il [PcInSospeso.riepilogo] di ogni PC, uno sotto l'altro.
+  String? get riepilogo {
+    final righe = [for (final uno in pc) ?uno.riepilogo];
+    return righe.isEmpty ? null : righe.join('\n');
+  }
+}
+
 /// Quando l'operatore chiude una finestra senza sapere se la scrittura è
 /// avvenuta: l'elenco si rilegge e questo dice di controllarlo.
 const messaggioEsitoIncerto =
     'Non so se l\'operazione è stata registrata: controlla l\'elenco.';
-
-const messaggioUtenzaModificata =
-    'L\'utenza era stata modificata da un altro operatore: controlla i dati.';
 
 /// La scrittura di una finestra, dal clic su «Conferma» a quando riesce o
 /// l'operatore rinuncia (DFE-57, DFE-58).
@@ -72,10 +92,21 @@ const messaggioUtenzaModificata =
 /// Server la scrittura non è avvenuta: l'operazione si scarta e il prossimo
 /// invio ne fissa una nuova.
 class InvioScrittura {
-  InvioScrittura(this._nuovaOperazione);
+  InvioScrittura(
+    this._nuovaOperazione, {
+    required this.messaggioModificato,
+    this.codiciDiConflitto = const {},
+  });
 
   final Operazione Function() _nuovaOperazione;
   Operazione? _operazione;
+
+  /// Che cosa dire se il Server risponde `VERSIONE_NON_VALIDA`.
+  final String messaggioModificato;
+
+  /// Altri codici che, come `NON_TROVATO`, dicono che la riga è cambiata: la
+  /// finestra si chiude, si rilegge e si mostra il messaggio del Server.
+  final Set<String> codiciDiConflitto;
 
   /// «Procedi comunque» è stato inviato con questa operazione: ogni reinvio
   /// (anche un «Riprova» dopo una rete caduta) lo ripete con la conferma, così
@@ -87,7 +118,8 @@ class InvioScrittura {
   LavoroInSospeso? lavoroInSospeso;
 
   /// Se non è `null`, qualcuno ha scritto prima di noi: la finestra si chiude e
-  /// l'elenco si rilegge (`VERSIONE_NON_VALIDA`, `NON_TROVATO`).
+  /// l'elenco si rilegge (`VERSIONE_NON_VALIDA`, `NON_TROVATO` e i
+  /// [codiciDiConflitto]).
   String? conflitto;
 
   /// L'operazione c'è ancora: non si sa se la scrittura sia avvenuta, o il
@@ -122,8 +154,9 @@ class InvioScrittura {
       errore = e;
       lavoroInSospeso = LavoroInSospeso.daErrore(e);
       if (e.codice == 'VERSIONE_NON_VALIDA') {
-        conflitto = messaggioUtenzaModificata;
-      } else if (e.codice == 'NON_TROVATO') {
+        conflitto = messaggioModificato;
+      } else if (e.codice == 'NON_TROVATO' ||
+          codiciDiConflitto.contains(e.codice)) {
         conflitto = e.messaggio;
       }
       // Dopo un errore chiaro la scrittura non è avvenuta (il Server annulla

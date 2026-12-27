@@ -234,22 +234,20 @@ void main() {
       });
     }
 
-    // La pagina Utenze (P9) ha le sue prove a 150 % in `pagina_utenze_test`.
-    for (final percorso in [percorsoRegistro, percorsoDispositivi]) {
-      testWidgets('la pagina segnaposto $percorso', (tester) async {
-        final c = await entraComeRuolo(
-          tester,
-          'AMMINISTRATORE_SISTEMA',
-          scala: 150,
-        );
+    // Utenze (P9) e Dispositivi (P10) hanno le loro prove a 150 %.
+    testWidgets('la pagina segnaposto del registro', (tester) async {
+      final c = await entraComeRuolo(
+        tester,
+        'AMMINISTRATORE_SISTEMA',
+        scala: 150,
+      );
 
-        c.read(routerProvider).go(percorso);
-        await lascia(tester);
+      c.read(routerProvider).go(percorsoRegistro);
+      await lascia(tester);
 
-        expect(tester.takeException(), isNull);
-        expect(find.text('Questa funzione è in preparazione.'), findsOneWidget);
-      });
-    }
+      expect(tester.takeException(), isNull);
+      expect(find.text('Questa funzione è in preparazione.'), findsOneWidget);
+    });
 
     testWidgets('con l\'avviso della scala non salvata nella barra', (
       tester,

@@ -32,8 +32,8 @@ final class ErroreServer extends ErroreApi {
   @override
   final String messaggio;
 
-  /// Una lista per `DATI_NON_VALIDI`, un oggetto per `LAVORO_IN_SOSPESO`:
-  /// resta grezzo, lo legge la funzione che conosce il codice.
+  /// Un elenco di voci la cui forma dipende dal codice (README del backend,
+  /// «Errori»): resta grezzo, lo legge la funzione che conosce il codice.
   final Object? dettagli;
 
   /// La sessione non vale più (DFE-28). Si decide dal codice, non dallo stato

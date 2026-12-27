@@ -1,5 +1,9 @@
 import '../../../core/api/servizio_scrittura.dart';
 
+/// Il conflitto di versione su un'utenza (DFE-57).
+const messaggioUtenzaModificata =
+    'L\'utenza era stata modificata da un altro operatore: controlla i dati.';
+
 /// Perché si offre di generare il codice di primo accesso (DFE-59).
 enum MotivoOfferta { creata, reimpostata, riattivata }
 

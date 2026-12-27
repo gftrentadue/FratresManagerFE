@@ -23,6 +23,7 @@ import 'features/accesso/dati/servizio_accesso.dart';
 import 'features/accesso/dominio/primo_accesso_in_corso.dart';
 import 'features/accesso/interfaccia/schermata_login.dart';
 import 'features/accesso/interfaccia/schermata_primo_accesso.dart';
+import 'features/dispositivi/interfaccia/pagina_dispositivi.dart';
 import 'features/utenze/interfaccia/pagina_utenze.dart';
 
 const percorsoAccesso = '/accesso';
@@ -91,8 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: percorsoDispositivi,
-            builder: (context, stato) =>
-                const PaginaInPreparazione(titolo: 'Dispositivi'),
+            builder: (context, stato) => const PaginaDispositivi(),
           ),
         ],
       ),

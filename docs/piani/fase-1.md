@@ -7,16 +7,15 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P10 – Dispositivi (**Da fare**: DFE-61 … DFE-68 confermate il 27/12/2026, nessun codice); segue
-  P10-bis (registro). P7, P8 e P9 hanno il codice committato (P9: `5906521`) ma restano «In corso» per la prova a mano
-  (DFE-44). Verifica del 27/12/2026 sul PC Windows: passata, 396 test, nessun file riscritto.
-- Prossima azione: con il via libera dell'utente, Claude scrive P10. Consigliate prima del codice le prove a mano di P9,
-  perché P10 ne riusa finestre e tabella.
-- In attesa dell'utente: il via libera al codice di P10; la richiesta R-3 (blocca solo il filtro per operazione); le prove
+- Passo corrente: P10 – Dispositivi (**In corso**: codice e prove automatiche finiti il 27/12/2026, manca la prova a
+  mano, DFE-44); segue P10-bis (registro), non iniziato. P7, P8 e P9 hanno il codice committato (P9: `5906521`) ma
+  restano «In corso» per la stessa prova. Verifica del 27/12/2026 sul PC Windows: passata, 447 test.
+- Prossima azione: l'utente fa il commit di P10; P10-bis parte con il suo via libera. Le prove a mano di P9 vanno fatte
+  su questa versione: P10 ne ha spostato le finestre in `lib/core/` e corretto la conferma del lavoro in sospeso.
+- In attesa dell'utente: il via libera a P10-bis; la richiesta R-3 (blocca solo il filtro per operazione); le prove
   a mano in sospeso; per P7-bis il database `fratres_fe_test` e la chiave `FRATRES_FE_TEST_DATABASE_URL` nel `.env` del
   backend (il comando di R-2 ora c'è). Backend: al 18/12 `feature/fase_7` non era in `develop` (da confermare se lo è
   ora); il checkout attuale è `feature/backup`, il cui README contiene già il contratto usato dal client.
-
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
 mostra sempre se è collegato al Server e, se non lo è, non lascia lavorare; permette login, primo
@@ -252,7 +251,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     `MaterialApp.router`; l'avvio resta com'è.
   - **P9 e P10**: la schermata crea l'`Operazione` quando l'operatore agisce e la conserva per il
     «Riprova» e per `LAVORO_IN_SOSPESO` (DFE-25); `ErroreServer.dettagli` è grezzo (lista per
-    `DATI_NON_VALIDI`, oggetto per `LAVORO_IN_SOSPESO`); i parametri del registro si passano in
+    `DATI_NON_VALIDI` e per `LAVORO_IN_SOSPESO`); i parametri del registro si passano in
     `parametri` (il «+» esce come `%2B`).
   - I messaggi dell'`ErroreRete` e della risposta non valida sono in italiano; il testo di un
     `ErroreServer` è quello del Server.
@@ -354,8 +353,9 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - Specifiche: 7.2, 7.3; README del backend («Avvio», «Autenticazione», «Amministratore di sistema»)
 - Cosa: `scripts\integrazione.ps1` e i primi casi di `test_integrazione/` (DFE-18): stato del
   Server, primo accesso dell'amministratore, login, uscita, credenziali errate, sessione chiusa.
-  P9 e P10 aggiungono i propri casi. Prima servono il database `fratres_fe_test` e il comando di
-  R-2.
+  P9 e P10 aggiungono i propri casi (per P10: elenco dei PC, rinomina, «sede», revoca e
+  riammissione di un secondo identificativo di PC, rifiuto della revoca del PC in uso, avviso di PC
+  già revocato, `LAVORO_IN_SOSPESO` con i `dettagli` a elenco dopo un battito e reinvio con la conferma). Prima servono il database `fratres_fe_test` e il comando di R-2.
 - File: `scripts/integrazione.ps1`, `test_integrazione/`.
 - Fatto quando: `.\scripts\integrazione.ps1`, eseguita da Claude, passa due volte di seguito,
   ogni volta partendo dal database pulito.
@@ -456,7 +456,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   - **Contratto verificato** sul README e su `utenti.py` del backend (`feature/fase_7`, `0d85ef9`, 18/12/2026): la
     risposta di `POST /utenti` è solo `{id, versione}` (il nome utente si ricava dall'elenco riletto: già così);
     `codice-primo-accesso` non vuole corpo e fa salire la `versione` (il client rilegge); `riattivazione` non ha
-    `conferma_lavoro_in_sospeso` (l'invio la rifiuterebbe: già così); `dettagli` di `LAVORO_IN_SOSPESO` sono
+    `conferma_lavoro_in_sospeso` (l'invio la rifiuterebbe: già così); `dettagli` di `LAVORO_IN_SOSPESO` è un elenco
+    (corretto il 27/12/2026) con, per ogni PC,
     `dispositivo` (nome), `operazioni` (intero o `null` se non si sa) e `silenzioso` (nessun battito da più di 5 minuti);
     un errore annulla la transazione, anche la prenotazione dell'UUID, quindi un'operazione rifiutata si può rimandare con
     la stessa `X-Operazione`; il README ritenta con la stessa operazione anche dopo un 503 o un 5xx. Codici del codice di
@@ -482,7 +483,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     della finestra dell'app (la «X» a codice aperto: il codice si perde, come previsto).
 
 ### P10 – Dispositivi
-- Stato: Da fare (decisioni confermate il 27/12/2026; il codice aspetta il via libera dell'utente)
+- Stato: In corso (codice e prove automatiche finiti il 27/12/2026; manca la prova a mano su Windows, DFE-44: il
+  passo non è «Fatto» finché l'utente non ne riporta l'esito)
 - Specifiche: 7.5, 7.7; README del backend (`/dispositivi`)
 - Cosa: prima si spostano in `lib/core/` le parti di P9 comuni (DFE-64); poi la pagina Dispositivi, solo AMM
   (DFE-61), con le azioni (DFE-62), conferme, `LAVORO_IN_SOSPESO`, avvisi e conflitti (DFE-63). Sostituisce il
@@ -498,6 +500,19 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   - PC: `id, nome, sede, registrato_da, registrato_il, ultimo_uso_il, revocato_il, versione`. `PATCH` con solo `nome` o
     `sede` (più `conferma_lavoro_in_sospeso`); `revoca` con `conferma_lavoro_in_sospeso`; `riammissione` solo
     `versione` e `ora_modifica`. Il nome cambiato dall'amministratore non viene sovrascritto dai login successivi.
+  - **Fatto** (27/12/2026): in `lib/core/` ci sono `InvioScrittura` (`api/`; messaggio e codici di conflitto li passa la
+    funzione), `FinestraProtetta`, `FinestraConfermaScrittura`, `Azione`, `DatoFinestra`, `PulsanteAzione` e le date in
+    `gg/mm/aaaa` (`interfaccia/`). `lib/features/dispositivi/` ha `dominio/pc.dart`, `dati/` (repository ed elenco) e
+    `interfaccia/` (pagina, finestre «PC», rinomina e conferma). Rotta `/dispositivi` in `lib/app.dart`; il segnaposto
+    resta per `/registro`.
+  - **Scelte di dettaglio** non scritte nelle decisioni (nel segno di DFE-61 … DFE-63): con un avviso del Server si
+    mostra solo l'avviso, senza «PC revocato.»; `PC_REVOCATO` chiude la finestra solo per i PC;
+    `OPERAZIONE_SU_PC_IN_USO` resta nella finestra con il messaggio del Server; «Rinomina» si può anche su un PC
+    revocato; «Annotato da» vuoto si mostra con «—»; dopo «Annulla» si torna all'elenco, come in P9.
+  - **Rilettura con Opus**, corretto un errore nato in P9: i `dettagli` di `LAVORO_IN_SOSPESO` sono un elenco (un PC per
+    voce), il client leggeva un oggetto e con il Server vero non mostrava mai PC, operazioni e silenzio. Valeva per
+    disattivazione, reimpostazione, revoca e «sede» tolta. Le prove del Server finto ora usano l'elenco. Aggiunte le
+    prove di «Procedi comunque» sulla revoca, di Invio sulla riga e del grigio dei revocati.
 
 ### P10-bis – Registro delle modifiche
 - Stato: Da fare (dopo P10)
@@ -546,6 +561,10 @@ un'utenza sintetica creata dal comando di amministrazione (DFE-44). L'utente des
 | P9 | Pagina Utenze: ricerca, interruttore «Mostra le disattivate», tabella a 150 % (nomi lunghi), Tab su una riga e Invio, Esc e clic fuori dalla finestra del codice (non si chiude), «Copia» e incolla in un altro programma, aspetto del codice | Da fare |
 | P9 | Appunti di Windows: dopo «Copia» e «Ho consegnato il codice» il codice non si incolla più; la «X» con una scrittura in corso (backend lento) chiede «C'è un'operazione in corso» e «Resta» annulla | Da fare |
 | P9 | Conflitto tra due PC (stessa utenza modificata da due operatori: avviso e elenco riletto) e «Riprova» con il backend spento a metà di una modifica | Da fare |
+| P10 | Pagina Dispositivi come amministratore di sistema: il PC che si usa è «(questo PC)» con «Revoca» spenta; rinominarlo, mettergli e togliergli «sede» (conferme), uscire e rientrare: il nome resta; L1, L2 e L3 non vedono la voce | Da fare |
+| P10 | Con un secondo PC (o un secondo account Windows): revocarlo mentre lavora (torna al login e non rientra), riammetterlo (rientra, senza «sede»); revocare da due finestre lo stesso PC («Questo PC è già revocato.») | Da fare |
+| P10 | Lavoro in sospeso. Il client non manda ancora il battito (arriva col lavoro senza rete): da `/api/v1/docs`, con un accesso fatto con un altro `X-Dispositivo`, mettere «sede» a quel PC dal gestionale e mandare `PUT /dispositivi/mio/coda` con `in_attesa` 2; poi revocarlo o togliergli «sede»: la conferma mostra nome del PC e operazioni (dopo 5 minuti senza battiti anche la nota sul silenzio) e «Procedi comunque» riesce | Da fare |
+| P10 | Aspetto a 150 % (nomi lunghi, revocati in grigio), Tab su una riga e Invio, «Aggiorna», errore con il backend spento senza che l'elenco si svuoti | Da fare |
 
 ## Richieste al backend
 Non si modificano file del backend da questo piano: l'utente decide se e dove portarle.
@@ -578,3 +597,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 18/12/2026 | P9 | Letti il contratto di `/utenti` nel backend (`feature/fase_7`) e le Specifiche 7.8. Confermate DFE-54 … DFE-60 (pagina e stato, azioni per ruolo, creazione e modifica, letture e conflitti, conferme e `LAVORO_IN_SOSPESO`, codice di primo accesso, prove). Nessun codice | `docs(piani): conferma le decisioni di P9 sulle utenze` |
 | 18/12/2026 | P9 | `git fetch`: nessun aggiornamento (arriva solo `origin/develop`, indietro rispetto al branch). Codice di P9 (DFE-54 … DFE-60): pagina Utenze, finestre di dettaglio, creazione/modifica, conferme, codice di primo accesso; `InvioScrittura` per operazione, «Riprova» e `LAVORO_IN_SOSPESO`. Prove (88 test nuovi), verifica passata con i comandi di `scripts/verifica.ps1` (qui non c'è PowerShell): 393 test, nessuna segnalazione. Rilettura dell'Advisor (Opus) e correzioni; collegato il repository del backend (`feature/fase_7`) e riletto il contratto di `/utenti`; confermate e applicate sei decisioni (5xx incerto, `silenzioso`, appunti, ruolo obbligatorio, `RiquadroMessaggio` in `core`, conferma alla chiusura con scrittura in corso). Prova a mano su Windows in sospeso (DFE-44) | `feat(utenze): aggiunge la gestione delle utenze` |
 | 27/12/2026 | P10 | Controllati i blocchi: nessuno. `scripts\verifica.ps1` passa sul PC Windows (396 test, 0 file riscritti). Letti contratto di `/dispositivi` e `/registro` e Specifiche 5.7, 7.5, 7.7, 7.8; parere dell'Advisor. Confermate DFE-61 … DFE-68; P10 diviso in P10 (dispositivi) e P10-bis (registro); R-2 risolta nel backend; aggiunta R-3. Nessun codice | `docs(piani): conferma le decisioni di P10 su dispositivi e registro` |
+| 27/12/2026 | P10 | Pagina Dispositivi (DFE-61 … DFE-63) e parti comuni di P9 in `lib/core/` (DFE-64). Rilettura con Opus: corretta la lettura dei `dettagli` di `LAVORO_IN_SOSPESO` (errore di P9) e aggiunte le prove mancanti. `scripts\verifica.ps1` passa (447 test). Manca la prova a mano | `feat(dispositivi): aggiunge la gestione dei PC e corregge i dettagli del lavoro in sospeso` |

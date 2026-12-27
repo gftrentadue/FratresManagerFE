@@ -2,9 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/provider_api.dart';
+import '../../../core/interfaccia/finestra_protetta.dart';
+import '../../../core/interfaccia/voci_finestra.dart';
 import '../dominio/azioni_utenza.dart';
 import '../dominio/utenza.dart';
-import 'finestra_protetta.dart';
 
 /// Che cosa l'operatore ha scelto nella finestra «Utenza».
 enum AzioneScelta { modifica, disattiva, reimposta, riattiva, generaCodice }
@@ -35,37 +36,12 @@ class FinestraUtenza extends ConsumerWidget {
       Azione? voce,
       AzioneScelta scelta, {
       bool principale = false,
-    }) {
-      final ammessa = voce?.consentita ?? false;
-      void premi() => Navigator.of(context).pop(scelta);
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            principale
-                ? FilledButton(
-                    onPressed: ammessa ? premi : null,
-                    child: Text(etichetta),
-                  )
-                : OutlinedButton(
-                    onPressed: ammessa ? premi : null,
-                    child: Text(etichetta),
-                  ),
-            if (voce?.motivo case final motivo?)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  motivo,
-                  style: tema.textTheme.bodySmall?.copyWith(
-                    color: tema.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
-    }
+    }) => PulsanteAzione(
+      etichetta: etichetta,
+      azione: voce,
+      principale: principale,
+      onPressed: () => Navigator.of(context).pop(scelta),
+    );
 
     return FinestraProtetta(
       child: AlertDialog(
@@ -77,10 +53,10 @@ class FinestraUtenza extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Dato('Cognome e nome', utenza.cognomeNome),
-              _Dato('Nome utente', utenza.nomeUtente),
-              _Dato('Ruolo', utenza.ruolo.etichetta),
-              _Dato('Stato', utenza.descrizioneStato(adesso)),
+              DatoFinestra('Cognome e nome', utenza.cognomeNome),
+              DatoFinestra('Nome utente', utenza.nomeUtente),
+              DatoFinestra('Ruolo', utenza.ruolo.etichetta),
+              DatoFinestra('Stato', utenza.descrizioneStato(adesso)),
               if (azioni?.nota case final nota?)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -113,33 +89,6 @@ class FinestraUtenza extends ConsumerWidget {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Chiudi'),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Dato extends StatelessWidget {
-  const _Dato(this.etichetta, this.valore);
-
-  final String etichetta;
-  final String valore;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            etichetta,
-            style: tema.textTheme.labelMedium?.copyWith(
-              color: tema.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Text(valore, style: tema.textTheme.bodyLarge),
         ],
       ),
     );

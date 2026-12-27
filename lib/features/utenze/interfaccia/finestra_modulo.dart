@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/api/invio_scrittura.dart';
 import '../../../core/api/provider_api.dart';
 import '../../../core/api/sessione.dart';
+import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
-import '../dati/invio_scrittura.dart';
 import '../dati/repository_utenze.dart';
 import '../dominio/azioni_utenza.dart';
 import '../dominio/utenza.dart';
 import 'esito_finestra.dart';
-import 'finestra_protetta.dart';
 
 /// Creazione e modifica di un'utenza (DFE-56). Con [utenza] `null` crea.
 ///
@@ -43,6 +43,7 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
     _ruolo = _utenza?.ruolo;
     _invio = InvioScrittura(
       ref.read(servizioScritturaProvider).nuovaOperazione,
+      messaggioModificato: messaggioUtenzaModificata,
     );
   }
 

@@ -223,27 +223,23 @@ void main() {
       );
     });
 
-    test('con dettagli a oggetto (LAVORO_IN_SOSPESO)', () async {
+    test('i dettagli di LAVORO_IN_SOSPESO restano come arrivano', () async {
       final server = ServerFinto([
         Risponde.errore(
           409,
           'LAVORO_IN_SOSPESO',
-          dettagli: {
-            'dispositivo': 'PC-1',
-            'operazioni': 3,
-            'silenzioso': false,
-          },
+          dettagli: [
+            {'dispositivo': 'PC-1', 'operazioni': 3, 'silenzioso': false},
+          ],
         ),
       ]);
 
       await expectLater(
         leggi(cliente(server), '/utenti'),
         throwsA(
-          isA<ErroreServer>().having((e) => e.dettagli, 'dettagli', {
-            'dispositivo': 'PC-1',
-            'operazioni': 3,
-            'silenzioso': false,
-          }),
+          isA<ErroreServer>().having((e) => e.dettagli, 'dettagli', [
+            {'dispositivo': 'PC-1', 'operazioni': 3, 'silenzioso': false},
+          ]),
         ),
       );
     });

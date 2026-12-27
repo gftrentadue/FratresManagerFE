@@ -329,11 +329,9 @@ void main() {
         Risponde.errore(
           409,
           'LAVORO_IN_SOSPESO',
-          dettagli: {
-            'dispositivo': 'PC-1',
-            'operazioni': 2,
-            'silenzioso': false,
-          },
+          dettagli: [
+            {'dispositivo': 'PC-1', 'operazioni': 2, 'silenzioso': false},
+          ],
         ),
         riuscita,
       ]);
@@ -348,7 +346,8 @@ void main() {
         fail('doveva chiedere la conferma');
       } on ErroreServer catch (e) {
         expect(e.codice, 'LAVORO_IN_SOSPESO');
-        expect((e.dettagli! as Map<String, Object?>)['operazioni'], 2);
+        final voce = (e.dettagli! as List<Object?>).single;
+        expect((voce! as Map<String, Object?>)['operazioni'], 2);
       }
       await servizio.esegui(
         'POST',

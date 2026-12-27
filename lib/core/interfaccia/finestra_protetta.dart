@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/api/provider_api.dart';
+import '../api/provider_api.dart';
 
 /// Chiude la finestra se la sessione finisce (uscita, sessione chiusa dal
 /// Server): le finestre stanno sopra il router e non sparirebbero da sole.
