@@ -20,10 +20,10 @@ backend**, non quando il codice del backend esiste.
 |---|---|---|---|---|
 | FE-1 | Fondamenta, accesso, utenze, dispositivi, registro | Fase 2 del backend (conclusa) | Conclusa | [fase-1.md](fase-1.md) |
 | FE-2 | Anagrafica: ricerca, scheda, inserimento, modifica, consensi, periodi, donazioni, unione, cancellazione, anonimizzazione | Fase 3 del backend (conclusa) | In corso | [fase-2.md](fase-2.md) |
-| FE-3 | Calendario, prenotazioni, contatti, elenco da contattare, persone senza anagrafica, ospedale, avvisi, ricerca per le emergenze, regole | Passo P14 della fase 4 del backend (concluso: README con i codici d'errore) | Da iniziare | — |
-| FE-4 | Giornata in tempo reale | Fase 5 del backend (conclusa) | Da iniziare | — |
+| FE-3 | Calendario, prenotazioni, contatti, elenco da contattare, persone senza anagrafica, ospedale, avvisi, ricerca per le emergenze, regole, segno «premio da consegnare» tra i confermati | Passo P14 della fase 4 del backend (concluso: README con i codici d'errore) | Da iniziare | — |
+| FE-4 | Giornata in tempo reale; premi delle benemerenze in coda e consegna dalla postazione | Fase 5 del backend (conclusa) | Da iniziare | — |
 | FE-5 | Lavoro senza rete (Specifiche 7.5): copia locale, coda, sincronizzazione, calcolo di idoneità in Dart | Fase 6 del backend (conclusa) | Da iniziare | — |
-| FE-6 | Report, esportazioni, messaggi | Fase 7 del backend conclusa (conclusa al 28/12/2026) | Da iniziare | — |
+| FE-6 | Report, esportazioni, messaggi; premi delle benemerenze: elenco per l'assemblea, consegne e loro annullamento, soglie | Fase 7 del backend conclusa (conclusa al 28/12/2026) | Da iniziare | — |
 
 Fuori da tutte le fasi, in seguito (Requisiti e Specifiche): app Android (RNF-06), accesso da fuori
 sede (RNF-14), avviso prima di sovrascrivere (RF-27), HTTPS con certificato interno (si prepara con

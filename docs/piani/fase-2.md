@@ -7,9 +7,9 @@ anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e 
 
 ## Stato attuale
 - Passo corrente: P2 – Basi: menu, pagine, date ed elenchi di valori (Da fare). P1 è **Fatto**.
-- Prossima azione: con il via libera dell'utente, il codice di P2; R-5, R-6 e R-8 si portano nel backend.
-- In attesa dell'utente: il via libera al codice di P2; se portare nel backend anche R-7; a quale fase vanno i
-  premi delle benemerenze (vedi «Fuori da questa fase»).
+- Prossima azione: con il via libera dell'utente, il codice di P2. R-5, R-6 e R-8 sono risolte (README del
+  backend).
+- In attesa dell'utente: il via libera al codice di P2.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -24,7 +24,7 @@ Fuori da questa fase:
 | Prenotazioni e contatti, anche nella scheda; idoneità a una data scelta | FE-3 | Stanno con calendario e telefonate |
 | Gestione degli avvisi (la scheda li mostra soltanto) | FE-3 | È il pannello «Avvisi» |
 | Persone senza anagrafica | FE-3 | Non compaiono nella ricerca e non hanno una scheda (6.14) |
-| Premi delle benemerenze (elenco, consegne, soglie) | **Da assegnare** | La tabella delle fasi non li nomina |
+| Premi delle benemerenze | FE-3, FE-4, FE-6 | RF-17: il segno tra i confermati (FE-3), la consegna in giornata (FE-4), elenco per l'assemblea e soglie (FE-6) |
 | Lavoro senza rete, copia locale | FE-5 | 7.5 «in seguito» |
 
 Conseguenza del confine con gli avvisi: l'elaborazione giornaliera (avvisi di età e passaggio a
@@ -33,7 +33,8 @@ farà solo da FE-3. Fino ad allora una scheda oltre i 70 anni può risultare anc
 prima data utile.
 
 ## Punti del contratto da tenere presenti
-Letti il 28/12/2026 nel README del backend (`develop`) e nelle rotte (`donatori.py`, `consensi.py`,
+Letti il 28/12/2026 nel README del backend (`develop`; «Campi dell'unione» e i dati di prova, con
+R-5, R-6 e R-8, da `feature/richieste-client-fase-2`) e nelle rotte (`donatori.py`, `consensi.py`,
 `periodi.py`, `donazioni.py`, `elenchi.py`, `unioni.py`, `cancella_scheda.py`,
 `anonimizza_scheda.py`); se il backend cambia, il README vince.
 - **Date senza orario.** Nascita, donazione, periodo, consenso: `AAAA-MM-GG`, senza fuso. Il
@@ -51,6 +52,11 @@ Letti il 28/12/2026 nel README del backend (`develop`) e nelle rotte (`donatori.
 - **Versioni.** Consensi, periodi e donazioni hanno una versione propria. Cancellazione e
   anonimizzazione vogliono la versione della scheda **uguale** a quella salvata (409
   `SCHEDA_CAMBIATA`).
+- **Unione.** L'anteprima dà tutti i gruppi di campi con `in_conflitto` (README, «Campi dell'unione»);
+  `scelta_campi` vale `RESTA`, `ASSORBITA` o, solo per le note, `ENTRAMBE`. `luogo_nascita` porta il
+  codice del comune, non il nome. La collisione di benemerenze ha `numero_donazioni`.
+- **Dati di prova.** `prepara` crea i comuni `X001` … `X006` (due omonimi), «Ospedale di prova» e
+  «Ospedale chiuso di prova», non attivo.
 - **Elenchi.** `/comuni`, `/motivi-non-disponibilita`, `/tipi-donazione`, `/strutture`: tipi e
   strutture comprendono i non attivi (si mostrano, non si propongono).
 - **Riletture.** Nessuna rilettura automatica nuova: andrebbe segnalata al backend (BK-17).
@@ -183,7 +189,8 @@ di P9 e P10.
   `resta`/`assorbita` solo all'invio, altrimenti cambiando la scheda che resta si invertono. Da
   trattare: `forzata`, `risolvibile: false`, `CONSEGNA_DIVERSA`, `UNIONE_DA_RIFARE` (si rifà
   l'anteprima), `UNIONE_NON_POSSIBILE`; due versioni, quindi niente controllo «più uno» sulla
-  risposta. Dipende da R-5 e R-6.
+  risposta. R-5 e R-6 risolte: i nomi dei comuni di nascita da confrontare si leggono con
+  `GET /donatori/{id}`, l'anteprima ne dà solo il codice.
 
 ### P10 – Cancellazione e anonimizzazione
 - Stato: Da fare
@@ -193,7 +200,7 @@ di P9 e P10.
 - Fatto quando: test su azioni per ruolo, nota obbligatoria, `SCHEDA_CAMBIATA`,
   `PRENOTAZIONE_APERTA`, scheda anonimizzata in sola lettura; `verifica` e `integrazione` passano;
   rilettura; prova a mano.
-- Note per riprendere: dipende da R-7 per le schede già cancellate o unite. Dopo il passaggio a
+- Note per riprendere: senza R-7 (sospesa) si anonimizzano solo le schede che si aprono. Dopo il passaggio a
   NON_ATTIVO fatto per annullare una prenotazione si rilegge la scheda: le due azioni vogliono la
   versione esatta.
 
@@ -212,13 +219,18 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 
 | # | Cosa manca o non va | Perché serve al client | Stato |
 |---|---|---|---|
-| R-5 | L'anteprima dell'unione dà di una collisione di benemerenze solo `soglia_id`, e `/benemerenze/soglie` è di L1 | LIVELLO_2 unisce le schede ma non può sapere quale soglia sta scegliendo: serve `numero_donazioni` nella collisione (P9) | Confermata (28/12/2026): da portare nel backend |
-| R-6 | I nomi dei gruppi di campi di `scelta_campi` (e di `campi[].gruppo`) stanno solo nel codice | Il client usa solo ciò che è documentato; servono per le etichette e le scelte (P9) | Confermata (28/12/2026): da portare nel backend |
-| R-7 | Le Specifiche (7.8) permettono di anonimizzare una scheda cancellata o unita, ma `GET /donatori/{id}` risponde 404: il client non ha la `versione` | Senza, il client anonimizza solo le schede che si aprono: le unite seguono la scheda che resta, quelle cancellate restano fuori | Proposta: da decidere se serve |
-| R-8 | Il database delle prove di integrazione non ha comuni né ospedali (arrivano con la migrazione) | Senza, comune di nascita e strutture diverse dalla sede non si provano contro il Server vero (P4, P5, P8): basta qualche riga sintetica in `prepara` | Confermata (28/12/2026): da portare nel backend |
+| R-5 | L'anteprima dell'unione dà di una collisione di benemerenze solo `soglia_id`, e `/benemerenze/soglie` è di L1 | LIVELLO_2 unisce le schede ma non può sapere quale soglia sta scegliendo: serve `numero_donazioni` nella collisione (P9) | Risolta (28/12/2026): nel README del backend (suo P15) |
+| R-6 | I nomi dei gruppi di campi di `scelta_campi` (e di `campi[].gruppo`) stanno solo nel codice | Il client usa solo ciò che è documentato; servono per le etichette e le scelte (P9) | Risolta (28/12/2026): nel README del backend (suo P15) |
+| R-7 | Le Specifiche (7.8) permettono di anonimizzare una scheda cancellata o unita, ma `GET /donatori/{id}` risponde 404: il client non ha la `versione` | Senza, il client anonimizza solo le schede che si aprono: le unite seguono la scheda che resta, quelle cancellate restano fuori | Sospesa (28/12/2026): in attesa del parere del legale (C.16) |
+| R-8 | Il database delle prove di integrazione non ha comuni né ospedali (arrivano con la migrazione) | Senza, comune di nascita e strutture diverse dalla sede non si provano contro il Server vero (P4, P5, P8): basta qualche riga sintetica in `prepara` | Risolta (28/12/2026): nel README del backend (suo P15) |
+
+Il backend ha realizzato R-5, R-6 e R-8 sul branch `feature/richieste-client-fase-2`: finché non è
+unito in `develop`, le prove di integrazione che le usano vogliono il backend su quel branch.
 
 ## Diario
 | Data | Passo | Esito | Commit proposto |
 |---|---|---|---|
 | 28/12/2026 | P1 | Piano di FE-2 scritto: DFE-77 … DFE-88 in proposta, passi P1 … P11, richieste R-5 … R-8. Lette le Specifiche e i Requisiti sull'anagrafica, README e rotte del backend. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): aggiunge il piano di FE-2 sull'anagrafica` |
 | 28/12/2026 | P1 | Confermate DFE-77 … DFE-88 e le richieste R-5, R-6, R-8; R-7 e la fase dei premi ancora da decidere. P1 **Fatto**. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di avvio di FE-2` |
+| 28/12/2026 | P1 | R-7 sospesa in attesa del legale (C.16); premi delle benemerenze distribuiti tra FE-3, FE-4 e FE-6; R-5, R-6 e R-8 affidate a una sessione sul backend. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): assegna i premi alle fasi e sospende R-7` |
+| 28/12/2026 | P1 | R-5, R-6 e R-8 risolte nel backend e controllate nel suo README. Nessun codice, verifica del client non eseguita (solo documentazione) | `docs(piani): segna risolte le richieste R-5, R-6 e R-8` |
