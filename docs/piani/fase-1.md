@@ -11,9 +11,9 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
   e P10 hanno il codice committato ma restano «In corso» per la stessa prova. Il 28/12/2026 aggiunti il filtro
   «Operazione» (DFE-67), la chiusura con la «X» senza collegamento (DFE-69), la correzione delle finestre di
   salvataggio (DFE-70) e la domanda di chiusura che si chiude da sola (DFE-71): `verifica` passata, 496 test.
-- Prossima azione: l'utente fa il commit di DFE-71; poi P7-bis, le prove a mano e P11.
-- In attesa dell'utente: le prove a mano in sospeso. P7-bis non ha più blocchi: `fratres_fe_test` e la chiave
-  `FRATRES_FE_TEST_DATABASE_URL` ci sono e il backend è su `develop`.
+- P7-bis (prove di integrazione) **Fatto** il 28/12/2026: 24 prove, passate due volte di seguito.
+- Prossima azione: l'utente fa il commit di P7-bis; poi le prove a mano e P11.
+- In attesa dell'utente: le prove a mano in sospeso.
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
 mostra sempre se è collegato al Server e, se non lo è, non lascia lavorare; permette login, primo
@@ -350,7 +350,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
   «mostra password» (7.8, RNF-15).
 
 ### P7-bis – Prove di integrazione col backend
-- Stato: Da fare
+- Stato: Fatto (28/12/2026)
 - Specifiche: 7.2, 7.3; README del backend («Avvio», «Autenticazione», «Amministratore di sistema»)
 - Cosa: `scripts\integrazione.ps1` e i primi casi di `test_integrazione/` (DFE-18): stato del
   Server, primo accesso dell'amministratore, login, uscita, credenziali errate, sessione chiusa.
@@ -362,7 +362,19 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 - File: `scripts/integrazione.ps1`, `test_integrazione/`.
 - Fatto quando: `.\scripts\integrazione.ps1`, eseguita da Claude, passa due volte di seguito,
   ogni volta partendo dal database pulito.
-- Note per riprendere: —
+- Note per riprendere:
+  - Uso: `.\scripts\integrazione.ps1`. **Cancella e ricrea** `fratres_fe_test`, avvia l'API di prova con il Python
+    di `.venv` del backend (non con `uv run`), lancia le prove e la ferma. Un backend in un altro percorso si indica
+    con `-Backend`; i log dell'API stanno in `build\integrazione\`.
+  - Un solo file di ingresso, `test_integrazione/giro_test.dart`, chiama i casi di `casi/` in ordine: il primo
+    accesso dell'amministratore si fa una volta sola e il registro va per ultimo. `ambiente.dart` ha `PcDiProva`,
+    un PC con il client vero (servizi e repository, senza interfaccia) e il suo `X-Dispositivo`. Una fase nuova
+    aggiunge un file in `casi/` e lo chiama da `giro_test.dart`.
+  - La risposta a `POST /utenti` ha solo `id` e `versione`, come da contratto: il nome utente si legge
+    dall'elenco, come fa l'app.
+  - Non coperti qui: le schermate (restano alle prove di `test/` e a mano), il lavoro senza rete, il ritento dopo un
+    errore di rete (coperto in `test/`), il blocco per troppi tentativi (423 `UTENZA_BLOCCATA`) e l'avviso
+    `PC_NON_REVOCATO`.
 
 ### P8 – Guscio dell'app, ruoli, scala del testo e tastiera
 - Stato: In corso (codice e prove fatti il 18/12/2026; resta la prova a mano su Windows, DFE-44)
@@ -418,8 +430,8 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
        non parte finché la sessione dura (parte alla prossima modifica).
   - Prove di DFE-53 non scritte: «una nuova `avvia` con lo stesso utente» (il giro è provato nella stessa app) e il
     salvataggio di una sessione vecchia già in volo o in pausa tra due tentativi (coperto solo il timer in attesa).
-  - Per P7-bis: aggiungere il caso `PUT /accesso/scala-testo` contro il backend su `develop` (login → cambio →
-    nuovo login → valore ricevuto).
+  - `PUT /accesso/scala-testo` è provato contro il backend vero in P7-bis (`test_integrazione/casi/accesso.dart`:
+    login → cambio → nuovo login → valore ricevuto).
 
 ### P9 – Utenze
 - Stato: In corso (codice e prove automatiche finiti il 18/12/2026; manca la prova a mano su Windows, DFE-44: il
@@ -624,3 +636,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 28/12/2026 | P10-bis | R-3 risolta: filtro «Operazione» e nomi in italiano (DFE-67). DFE-69: difetto della «X» sotto la copertura riprodotto con due test e corretto. Trovato e non corretto DFE-70. Rilettura dell'advisor. `scripts\verifica.ps1` passa (488 test). Manca la prova a mano | `feat(registro): aggiunge il filtro per operazione e corregge la chiusura senza Server` |
 | 28/12/2026 | P9, P10 | DFE-70 confermata e corretta: le finestre di salvataggio chiudono sé stesse anche con la domanda di chiusura sopra. Difetto riprodotto su tre finestre prima della correzione. Rilettura dell'advisor. `scripts\verifica.ps1` passa (493 test). Manca la prova a mano | `feat(registro): aggiunge il filtro per operazione e corregge la chiusura con salvataggi in corso` |
 | 28/12/2026 | P9, P10 | DFE-71 confermata e scritta: la domanda di chiusura si chiude da sola a scritture finite, come «Resta». Prove aggiornate e nuove viste fallire prima della modifica. Rilettura dell'advisor. `scripts\verifica.ps1` passa (496 test). Manca la prova a mano | `feat(interfaccia): chiude la domanda di conferma quando il salvataggio finisce` |
+| 28/12/2026 | P7-bis | `scripts\integrazione.ps1` e `test_integrazione/` (DFE-18): stato, accesso, scala del testo, utenze, dispositivi, lavoro in sospeso e registro contro l'API di prova. Nessuna modifica al client né al backend. Rilettura dell'advisor. `integrazione.ps1` passa due volte di seguito (24 prove); `scripts\verifica.ps1` passa (496 test) | `test(integrazione): aggiunge le prove di integrazione col backend` |
