@@ -7,13 +7,11 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P10-bis – Registro delle modifiche (**In corso**: manca la prova a mano, DFE-44). Anche P7, P8, P9
-  e P10 hanno il codice committato ma restano «In corso» per la stessa prova. Il 28/12/2026 aggiunti il filtro
-  «Operazione» (DFE-67), la chiusura con la «X» senza collegamento (DFE-69), la correzione delle finestre di
-  salvataggio (DFE-70) e la domanda di chiusura che si chiude da sola (DFE-71): `verifica` passata, 496 test.
-- P7-bis (prove di integrazione) **Fatto** il 28/12/2026: 24 prove, passate due volte di seguito.
-- Prossima azione: l'utente fa il commit di P7-bis; poi le prove a mano e P11.
-- In attesa dell'utente: le prove a mano in sospeso.
+- Passo corrente: P10-ter – Correzioni dopo le prove a mano (**Da fare**). P1 … P10-bis sono **Fatti**.
+- Prove a mano del 28/12/2026 tutte superate; DFE-73 … DFE-76 confermate, DFE-72 scartata.
+- Prossima azione: con il via libera dell'utente, il codice di P10-ter; poi P11.
+- In attesa dell'utente: il via libera al codice di P10-ter.
+
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
 mostra sempre se è collegato al Server e, se non lo è, non lascia lavorare; permette login, primo
@@ -153,6 +151,11 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
 | DFE-69 | La «X» senza collegamento con una scrittura in corso | Con la copertura «Non collegato» (e in verifica) la «X» e Alt+F4 chiudono subito, senza domanda, anche se la domanda era già aperta: finirebbe sotto la copertura, senza modo di rispondere. Si aspetta solo un'uscita già partita. Limite: l'operatore non è avvisato che il salvataggio potrebbe non essere registrato. Alt.: la domanda sopra la copertura (tocca la struttura del guscio); lasciare com'è | Confermata (28/12/2026) | DFE-42 |
 | DFE-70 | Salvataggio che finisce con la domanda di chiusura aperta | Ogni finestra di salvataggio chiude la propria rotta, non quella in cima (`core/interfaccia/chiudi_finestra.dart`): prima il `pop` colpiva la domanda e la finestra restava con i pulsanti spenti (riprodotto il 28/12/2026 su conferma, modulo utenza e nome del PC, poi corretto). La domanda, a scritture finite, si chiude da sola (DFE-71). Alt.: solo la chiusura da sé della domanda | Confermata (28/12/2026) | DFE-42, DFE-57 |
 | DFE-71 | La domanda di chiusura quando il salvataggio finisce | La domanda «C'è un'operazione in corso» si chiude da sola quando non resta nessuna scrittura in volo, riuscita o no, e vale come «Resta»: l'app resta aperta, la sessione pure, e si vede l'esito. Vale per la «X», Alt+F4 ed «Esci»; per chiudere si preme di nuovo. Alt.: chiudere o uscire da sé appena finito (l'operatore non vedrebbe l'esito, nemmeno un errore) | Confermata (28/12/2026) | DFE-42, DFE-70 |
+| DFE-72 | Il cursore al login quando il collegamento ritorna | Il login ricorda quale suo campo ha avuto il cursore per ultimo e al ritorno lo rimette lì; «Nome utente» solo se non ce n'è stato nessuno (avvio). Causa: con la finestra in secondo piano Flutter sospende il focus su `rootScope`, il guscio salva quello e il login, trovando uno scope, lo sposta su «Nome utente». Riprodotto il 28/12/2026 con un test (variante Windows: `AppLifecycleState.inactive`, copertura, ritorno, `resumed`); con l'app in primo piano il cursore resta al suo posto. Le altre finestre con la stessa sequenza non sono provate. Scartata dall'utente: il cursore su «Nome utente» rispetta DFE-43 («il focus torna al primo campo»), quindi non si cambia. Con la finestra in primo piano il cursore resta invece dov'era. Alt.: correggere nel guscio comune (`copertura_connessione.dart`), dove nasce il difetto, coprendo anche le altre finestre; lasciare «Nome utente» (testo attuale di DFE-43) | Scartata (28/12/2026) | DFE-34, DFE-43, prova a mano |
+| DFE-73 | Quando diventano rossi i campi di «Nuova utenza» e «Modifica utenza» | Nessun errore finché non si preme «Crea utenza» o «Salva»; dopo un tentativo non valido l'errore sparisce mentre si corregge. Causa: `autovalidateMode: onUserInteraction` sul `Form`, che convalida tutti i campi al primo carattere (`finestra_modulo.dart`). Alt.: gli errori restano fino al clic successivo | Confermata (28/12/2026) | DFE-56, prova a mano |
+| DFE-74 | Il codice di primo accesso nella cronologia degli appunti (Win+V) | «Copia» segna il testo come escluso dalla cronologia e dagli appunti nel cloud (formati di Windows `CanIncludeInClipboardHistory`, `CanUploadToCloudClipboard`, `ExcludeClipboardContentFromMonitorProcessing`), con poco codice C++ in `windows/runner` e senza pacchetti nuovi; `Clipboard.setData` di Flutter non lo permette. Anche lo svuotamento alla chiusura passa da lì: oggi `setData` con testo vuoto lascia una casella vuota nella cronologia. Alt.: stessi formati da Dart con i pacchetti `win32` e `ffi`; accettare il limite e tenere spenta la cronologia sui PC dell'associazione; togliere «Copia» | Confermata (28/12/2026) | DFE-59, prova a mano |
+| DFE-75 | Testo dell'avviso quando l'azione riesce ma l'utenza era cambiata | Informazione (non errore): «L'utenza era cambiata dall'ultima lettura dell'elenco: controlla i dati.» Il Server aumenta la `versione` a ogni scrittura sulla riga, anche per il primo accesso, le password errate e il cambio di scala del testo; il client non può distinguerle dalla modifica di un altro operatore, che resta nel Registro come «Conflitto». Resta errore, col testo attuale, quando non è stato scritto niente. Alt.: lasciare com'è | Confermata (28/12/2026) | DFE-57, prova a mano |
+| DFE-76 | Il grigio di PC revocati e utenze disattivate | Un grigio definito in `colori.dart`, chiaramente più tenue del testo normale e con contrasto almeno 4,5:1; oggi `onSurfaceVariant` quasi non si distingue. Alt.: anche il corsivo; un'icona nella riga | Confermata (28/12/2026) | DFE-52, DFE-54, DFE-61, prova a mano |
 
 ## Passi
 
@@ -302,8 +305,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     riaccende e la copertura sparisce; con il testo al 150 % nulla si taglia.
 
 ### P7 – Accesso: login, primo accesso, uscita
-- Stato: In corso (codice committato il 18/12/2026 e verifica passata; prova a mano su Windows
-  rinviata, DFE-44: il passo non è «Fatto» finché l'utente non ne riporta l'esito)
+- Stato: Fatto (28/12/2026: prova a mano superata)
 - Specifiche: 7.8, RNF-15; README del backend («Autenticazione», «Errori»)
 - Cosa: router e guscio (DFE-38); sessione e correzione di `ClientApi` (DFE-39); schermata di
   login; primo accesso (DFE-40); uscita (DFE-41); chiusura della finestra (DFE-42); modulo,
@@ -377,7 +379,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     `PC_NON_REVOCATO`.
 
 ### P8 – Guscio dell'app, ruoli, scala del testo e tastiera
-- Stato: In corso (codice e prove fatti il 18/12/2026; resta la prova a mano su Windows, DFE-44)
+- Stato: Fatto (28/12/2026)
 - Specifiche: RF-21, 7.7, RNF-10, RNF-13; README del backend, branch `feature/fase_7` («Dimensione del testo»)
 - Cosa:
   - **Scala** (DFE-45 … DFE-49): `scalaTestoProvider` (100 % senza sessione, `utente.scala_testo` con la
@@ -434,8 +436,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     login → cambio → nuovo login → valore ricevuto).
 
 ### P9 – Utenze
-- Stato: In corso (codice e prove automatiche finiti il 18/12/2026; manca la prova a mano su Windows, DFE-44: il
-  passo non è «Fatto» finché l'utente non ne riporta l'esito)
+- Stato: Fatto (28/12/2026: prova a mano superata; correzioni DFE-73 … DFE-76 nel passo P10-ter)
 - Specifiche: 7.7, 7.8; README del backend, branch `feature/fase_7` («Indirizzi»: `/utenti`; «Scritture»;
   «Per chi amministra»); contratto letto in `src/fratres/api/rotte/utenti.py`
 - Cosa: pagina Utenze nel guscio di P8 (DFE-54: elenco, ricerca, stato, finestra «Utenza»); azioni per ruolo e
@@ -498,8 +499,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     della finestra dell'app (la «X» a codice aperto: il codice si perde, come previsto).
 
 ### P10 – Dispositivi
-- Stato: In corso (codice e prove automatiche finiti il 27/12/2026; manca la prova a mano su Windows, DFE-44: il
-  passo non è «Fatto» finché l'utente non ne riporta l'esito)
+- Stato: Fatto (28/12/2026: prova a mano superata; il grigio dei revocati si corregge in P10-ter, DFE-76)
 - Specifiche: 7.5, 7.7; README del backend (`/dispositivi`)
 - Cosa: prima si spostano in `lib/core/` le parti di P9 comuni (DFE-64); poi la pagina Dispositivi, solo AMM
   (DFE-61), con le azioni (DFE-62), conferme, `LAVORO_IN_SOSPESO`, avvisi e conflitti (DFE-63). Sostituisce il
@@ -530,8 +530,7 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     prove di «Procedi comunque» sulla revoca, di Invio sulla riga e del grigio dei revocati.
 
 ### P10-bis – Registro delle modifiche
-- Stato: In corso (codice e prove automatiche finiti il 27/12/2026; manca la prova a mano su Windows, DFE-44: il
-  passo non è «Fatto» finché l'utente non ne riporta l'esito)
+- Stato: Fatto (28/12/2026)
 - Specifiche: 7.5, 7.8; README del backend («Registro»)
 - Cosa: pagina Registro, per L1 e AMM: elenco e pagine (DFE-65), dettaglio di una voce (DFE-66), filtri e
   «Modifiche nel registro» nelle finestre «PC» e «Utenza» (DFE-67); «+» del fuso scritto `%2B`. Sostituisce il
@@ -561,6 +560,13 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     non è in quell'elenco, quindi compare come autore ma non si può scegliere nel filtro.
   - La rilettura è dell'advisor della sessione, non di un agente Opus: nessun punto bloccante.
 
+### P10-ter – Correzioni dopo le prove a mano
+- Stato: Da fare (DFE-73 … DFE-76 confermate il 28/12/2026; aspetta il via libera al codice)
+- Specifiche: 7.8, RNF-15
+- Cosa: le correzioni confermate, ciascuna con il suo test; prima o dopo P11 lo decide l'utente.
+- Fatto quando: `.\scripts\verifica.ps1` passa e l'utente riporta la prova a mano dei punti corretti.
+- Note per riprendere: —
+
 ### P11 – Chiusura della fase
 - Stato: Da fare
 - Specifiche: righe del backend citate dai passi
@@ -578,27 +584,27 @@ un'utenza sintetica creata dal comando di amministrazione (DFE-44). L'utente des
 
 | Passo | Prova | Stato |
 |---|---|---|
-| P6 (facoltativa, DFE-35) | Spegnere il backend locale: compare la copertura con il motivo e «Riprova ora»; riaccenderlo: sparisce e si riprende da dove si era | Da fare |
-| P7 | Login, credenziali errate (messaggio, nome rimasto, password svuotata, fuoco sulla password), «mostra password», blocco dell'utenza dopo troppi tentativi | Da fare |
-| P7 | Primo accesso: nome utente e codice nel login, scelta della password (due password diverse, password debole), ingresso senza secondo login, «Indietro» | Da fare |
-| P7 | «Esci» e ritorno al login; chiusura con la «X» e con Alt+F4: il Server registra l'uscita (DFE-42); chiusura con il Server spento | Da fare |
-| P7 | «X» durante un salvataggio con il backend **bloccato** e non spento (Monitoraggio risorse → «Sospendi processo» sul Python del backend): premere «Conferma» su una modifica, aspettare la copertura, premere la «X»: la finestra si chiude subito (DFE-69). Riprendere poi il processo | Da fare |
-| P7 | Collegamento interrotto sulla schermata di login e ritorno: il fuoco va al nome utente; Tab e Invio (Invio sul nome utente passa alla password: confermare se va bene) | Da fare |
-| P7 | Disattivare l'utenza da un altro accesso mentre l'utente lavora: al primo errore torna al login con «La sessione è terminata: …» | Da fare |
-| P8 | Ctrl +, Ctrl −, Ctrl 0 (DFE-48) sulla tastiera italiana, su un'americana se c'è e sul tastierino numerico; anche con la copertura «Non collegato» attiva; Ctrl+AltGr non scatta; Tab e Invio al login nel guscio nuovo | Da fare |
-| P8 | Pulsanti A− e A+ con il mouse (anche sotto la copertura); aspetto del tema (colori, densità) e nessun testo tagliato a 150 % su ogni schermata e per ogni ruolo | Da fare |
-| P8 | Con il backend locale su `develop`: cambiare la scala, uscire, rientrare e ritrovarla; un altro utente non la vede; «Esci» riporta a 100 %; con il backend spento compare l'avviso nella barra e sparisce al ritorno | Da fare |
-| P9 | Con il backend locale su `develop`: creare un'utenza (il nome utente lo sceglie il Server), generare il codice, primo accesso da un'altra finestra o PC, disattivare, riattivare, reimpostare la password (conferme con le conseguenze scritte) | Da fare |
-| P9 | Pagina Utenze: ricerca, interruttore «Mostra le disattivate», tabella a 150 % (nomi lunghi), Tab su una riga e Invio, Esc e clic fuori dalla finestra del codice (non si chiude), «Copia» e incolla in un altro programma, aspetto del codice | Da fare |
-| P9 | Appunti di Windows: dopo «Copia» e «Ho consegnato il codice» il codice non si incolla più; la «X» con una scrittura in corso (backend lento) chiede «C'è un'operazione in corso» e «Resta» annulla; se intanto il salvataggio finisce, si chiudono la sua finestra e la domanda, l'app resta aperta, si vede l'esito e per chiudere si preme di nuovo la «X» (DFE-70, DFE-71) | Da fare |
-| P9 | Conflitto tra due PC (stessa utenza modificata da due operatori: avviso e elenco riletto) e «Riprova» con il backend spento a metà di una modifica | Da fare |
-| P10 | Pagina Dispositivi come amministratore di sistema: il PC che si usa è «(questo PC)» con «Revoca» spenta; rinominarlo, mettergli e togliergli «sede» (conferme), uscire e rientrare: il nome resta; L1, L2 e L3 non vedono la voce | Da fare |
-| P10 | Con un secondo PC (o un secondo account Windows): revocarlo mentre lavora (torna al login e non rientra), riammetterlo (rientra, senza «sede»); revocare da due finestre lo stesso PC («Questo PC è già revocato.») | Da fare |
-| P10 | Lavoro in sospeso. Il client non manda ancora il battito (arriva col lavoro senza rete): da `/api/v1/docs`, con un accesso fatto con un altro `X-Dispositivo`, mettere «sede» a quel PC dal gestionale e mandare `PUT /dispositivi/mio/coda` con `in_attesa` 2; poi revocarlo o togliergli «sede»: la conferma mostra nome del PC e operazioni (dopo 5 minuti senza battiti anche la nota sul silenzio) e «Procedi comunque» riesce | Da fare |
-| P10 | Aspetto a 150 % (nomi lunghi, revocati in grigio), Tab su una riga e Invio, «Aggiorna», errore con il backend spento senza che l'elenco si svuoti | Da fare |
-| P10-bis | Pagina Registro come L1 e amministratore: elenco, «Carica precedenti» con più di 50 voci vere, filtri per autore, tabella, operazione e giorni (anche «Al» uguale a oggi), «Azzera» e «Aggiorna» | Da fare |
-| P10-bis | Dettaglio di una modifica, di un accesso e di un «Conflitto» (due finestre sulla stessa utenza); «Modifiche di questa riga»; «Modifiche nel registro» da «PC» e da «Utenza», anche come L1; dal menu «Registro» si torna all'elenco intero | Da fare |
-| P10-bis | Aspetto a 150 % (tendine aperte: i nomi lunghi finiscono con i puntini, segno della riga, calendario), Tab su una riga e Invio, backend spento durante «Carica precedenti» | Da fare |
+| P6 (facoltativa, DFE-35) | Spegnere il backend locale: compare la copertura con il motivo e «Riprova ora»; riaccenderlo: sparisce e si riprende da dove si era | Fatta il 28/12/2026: superata |
+| P7 | Login, credenziali errate (messaggio, nome rimasto, password svuotata, fuoco sulla password), «mostra password», blocco dell'utenza dopo troppi tentativi | Fatta il 28/12/2026: superata |
+| P7 | Primo accesso: nome utente e codice nel login, scelta della password (due password diverse, password debole), ingresso senza secondo login, «Indietro» | Fatta il 28/12/2026: superata |
+| P7 | «Esci» e ritorno al login; chiusura con la «X» e con Alt+F4: il Server registra l'uscita (DFE-42); chiusura con il Server spento | Fatta il 28/12/2026: superata |
+| P7 | «X» durante un salvataggio con il backend **bloccato** e non spento (Monitoraggio risorse → «Sospendi processo» sul Python del backend): premere «Conferma» su una modifica, aspettare la copertura, premere la «X»: la finestra si chiude subito (DFE-69). Riprendere poi il processo | Fatta il 28/12/2026: superata |
+| P7 | Collegamento interrotto sulla schermata di login e ritorno: il fuoco va al nome utente; Tab e Invio (Invio sul nome utente passa alla password: confermare se va bene) | Fatta il 28/12/2026: superata (Invio va bene; il cursore al nome utente rispetta DFE-43) |
+| P7 | Disattivare l'utenza da un altro accesso mentre l'utente lavora: al primo errore torna al login con «La sessione è terminata: …» | Fatta il 28/12/2026: superata; sull'altra finestra l'avviso «modificata da un altro operatore» (DFE-75) |
+| P8 | Ctrl +, Ctrl −, Ctrl 0 (DFE-48) sulla tastiera italiana, su un'americana se c'è e sul tastierino numerico; anche con la copertura «Non collegato» attiva; Ctrl+AltGr non scatta; Tab e Invio al login nel guscio nuovo | Fatta il 28/12/2026: superata |
+| P8 | Pulsanti A− e A+ con il mouse (anche sotto la copertura); aspetto del tema (colori, densità) e nessun testo tagliato a 150 % su ogni schermata e per ogni ruolo | Fatta il 28/12/2026: superata |
+| P8 | Con il backend locale su `develop`: cambiare la scala, uscire, rientrare e ritrovarla; un altro utente non la vede; «Esci» riporta a 100 %; con il backend spento compare l'avviso nella barra e sparisce al ritorno | Fatta il 28/12/2026: superata |
+| P9 | Con il backend locale su `develop`: creare un'utenza (il nome utente lo sceglie il Server), generare il codice, primo accesso da un'altra finestra o PC, disattivare, riattivare, reimpostare la password (conferme con le conseguenze scritte) | Fatta il 28/12/2026: superata; i campi diventano rossi al primo carattere (DFE-73) |
+| P9 | Pagina Utenze: ricerca, interruttore «Mostra le disattivate», tabella a 150 % (nomi lunghi), Tab su una riga e Invio, Esc e clic fuori dalla finestra del codice (non si chiude), «Copia» e incolla in un altro programma, aspetto del codice | Fatta il 28/12/2026: superata |
+| P9 | Appunti di Windows: dopo «Copia» e «Ho consegnato il codice» il codice non si incolla più; la «X» con una scrittura in corso (backend lento) chiede «C'è un'operazione in corso» e «Resta» annulla; se intanto il salvataggio finisce, si chiudono la sua finestra e la domanda, l'app resta aperta, si vede l'esito e per chiudere si preme di nuovo la «X» (DFE-70, DFE-71) | Fatta il 28/12/2026: Ctrl+V non incolla, ma il codice resta in Win+V (DFE-74); la «X» funziona e dopo «Chiudi comunque» il salvataggio già inviato si completa, come previsto |
+| P9 | Conflitto tra due PC (stessa utenza modificata da due operatori: avviso e elenco riletto) e «Riprova» con il backend spento a metà di una modifica | Fatta il 28/12/2026: superata |
+| P10 | Pagina Dispositivi come amministratore di sistema: il PC che si usa è «(questo PC)» con «Revoca» spenta; rinominarlo, mettergli e togliergli «sede» (conferme), uscire e rientrare: il nome resta; L1, L2 e L3 non vedono la voce | Fatta il 28/12/2026: superata |
+| P10 | Con un secondo PC (o un secondo account Windows): revocarlo mentre lavora (torna al login e non rientra), riammetterlo (rientra, senza «sede»); revocare da due finestre lo stesso PC («Questo PC è già revocato.») | Fatta il 28/12/2026: superata |
+| P10 | Lavoro in sospeso. Il client non manda ancora il battito (arriva col lavoro senza rete): da `/api/v1/docs`, con un accesso fatto con un altro `X-Dispositivo`, mettere «sede» a quel PC dal gestionale e mandare `PUT /dispositivi/mio/coda` con `in_attesa` 2; poi revocarlo o togliergli «sede»: la conferma mostra nome del PC e operazioni (dopo 5 minuti senza battiti anche la nota sul silenzio) e «Procedi comunque» riesce | Fatta il 28/12/2026: superata, compresa la nota sul silenzio |
+| P10 | Aspetto a 150 % (nomi lunghi, revocati in grigio), Tab su una riga e Invio, «Aggiorna», errore con il backend spento senza che l'elenco si svuoti | Fatta il 28/12/2026: superata, ma il grigio dei revocati non si distingue (DFE-76) |
+| P10-bis | Pagina Registro come L1 e amministratore: elenco, «Carica precedenti» con più di 50 voci vere, filtri per autore, tabella, operazione e giorni (anche «Al» uguale a oggi), «Azzera» e «Aggiorna» | Fatta il 28/12/2026: superata |
+| P10-bis | Dettaglio di una modifica, di un accesso e di un «Conflitto» (due finestre sulla stessa utenza); «Modifiche di questa riga»; «Modifiche nel registro» da «PC» e da «Utenza», anche come L1; dal menu «Registro» si torna all'elenco intero | Fatta il 28/12/2026: superata |
+| P10-bis | Aspetto a 150 % (tendine aperte: i nomi lunghi finiscono con i puntini, segno della riga, calendario), Tab su una riga e Invio, backend spento durante «Carica precedenti» | Fatta il 28/12/2026: superata |
 
 ## Richieste al backend
 Non si modificano file del backend da questo piano: l'utente decide se e dove portarle.
@@ -637,3 +643,5 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 28/12/2026 | P9, P10 | DFE-70 confermata e corretta: le finestre di salvataggio chiudono sé stesse anche con la domanda di chiusura sopra. Difetto riprodotto su tre finestre prima della correzione. Rilettura dell'advisor. `scripts\verifica.ps1` passa (493 test). Manca la prova a mano | `feat(registro): aggiunge il filtro per operazione e corregge la chiusura con salvataggi in corso` |
 | 28/12/2026 | P9, P10 | DFE-71 confermata e scritta: la domanda di chiusura si chiude da sola a scritture finite, come «Resta». Prove aggiornate e nuove viste fallire prima della modifica. Rilettura dell'advisor. `scripts\verifica.ps1` passa (496 test). Manca la prova a mano | `feat(interfaccia): chiude la domanda di conferma quando il salvataggio finisce` |
 | 28/12/2026 | P7-bis | `scripts\integrazione.ps1` e `test_integrazione/` (DFE-18): stato, accesso, scala del testo, utenze, dispositivi, lavoro in sospeso e registro contro l'API di prova. Nessuna modifica al client né al backend. Rilettura dell'advisor. `integrazione.ps1` passa due volte di seguito (24 prove); `scripts\verifica.ps1` passa (496 test) | `test(integrazione): aggiunge le prove di integrazione col backend` |
+| 28/12/2026 | P6 … P10-bis | Prove a mano eseguite dall'utente: superate, tranne la nota sul silenzio (da rifare). Cinque punti: cursore al ritorno del collegamento (riprodotto con un test), campi rossi, codice in Win+V, testo dell'avviso dopo un accesso dell'interessato, grigio poco visibile: DFE-72 … DFE-76, proposte. Nessun codice | `docs(piani): registra gli esiti delle prove a mano di FE-1` |
+| 28/12/2026 | P10, P10-ter | Confermate DFE-73 … DFE-76; DFE-72 scartata (vale DFE-43). Rifatta e superata la nota sul silenzio: P10 **Fatto**. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): registra le prove a mano e le correzioni confermate di FE-1` |
