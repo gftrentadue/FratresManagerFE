@@ -1637,8 +1637,8 @@ void main() {
         await lascia(tester);
       });
 
-      /// Il salvataggio finisce mentre la domanda è aperta (DFE-70): si
-      /// chiude la sua finestra e la domanda resta, con «Resta» che funziona.
+      /// Il salvataggio finisce mentre la domanda è aperta: si chiudono la sua
+      /// finestra (DFE-70) e la domanda, che vale come «Resta» (DFE-71).
       Future<void> finisceSottoLaDomanda(
         WidgetTester tester,
         Completer<Esito> attesa,
@@ -1659,15 +1659,12 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(finestra, findsNothing);
-        expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
-        await tester.tap(find.widgetWithText(TextButton, 'Resta'));
-        await lascia(tester);
         expect(find.text('C\'è un\'operazione in corso'), findsNothing);
         expect(risposta, AppExitResponse.cancel);
       }
 
-      testWidgets('salvata con la domanda aperta: si chiude la conferma, non '
-          'la domanda (DFE-70)', (tester) async {
+      testWidgets('salvata con la domanda aperta: si chiudono la conferma e la '
+          'domanda (DFE-70, DFE-71)', (tester) async {
         final (attesa, _) = await inVolo(tester);
 
         await finisceSottoLaDomanda(
@@ -1693,8 +1690,8 @@ void main() {
               'dati.',
         ),
       ]) {
-        testWidgets('modifica $caso con la domanda aperta: si chiude il '
-            'modulo, non la domanda (DFE-70)', (tester) async {
+        testWidgets('modifica $caso con la domanda aperta: si chiudono il '
+            'modulo e la domanda (DFE-70, DFE-71)', (tester) async {
           final attesa = Completer<Esito>();
           await _entra(
             tester,
@@ -1717,8 +1714,8 @@ void main() {
           expect(find.text(messaggio), findsOneWidget);
         });
       }
-      testWidgets('creata con la domanda aperta: l\'offerta del codice si apre '
-          'sopra e, chiusa, resta la domanda (DFE-70)', (tester) async {
+      testWidgets('creata con la domanda aperta: resta solo l\'offerta del '
+          'codice (DFE-70, DFE-71)', (tester) async {
         final attesa = Completer<Esito>();
         await _entra(
           tester,
@@ -1749,12 +1746,90 @@ void main() {
         await lascia(tester);
         expect(tester.takeException(), isNull);
         expect(_principale('Crea utenza'), findsNothing);
+        expect(find.text('C\'è un\'operazione in corso'), findsNothing);
+        expect(
+          _principale('Genera il codice di primo accesso'),
+          findsOneWidget,
+        );
+        expect(risposta, AppExitResponse.cancel);
+      });
 
-        await _tocca(tester, find.widgetWithText(TextButton, 'Non ora'));
+      testWidgets('salvataggio non riuscito: la domanda si chiude e l\'errore '
+          'si legge (DFE-71)', (tester) async {
+        final (attesa, _) = await inVolo(tester);
+        AppExitResponse? risposta;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then(
+            (r) => risposta = r,
+          ),
+        );
+        await lascia(tester);
+
+        attesa.complete(Risponde.errore(400, 'ERRORE_DI_PROVA'));
+        await lascia(tester);
+
+        expect(find.text('C\'è un\'operazione in corso'), findsNothing);
+        expect(find.text('Messaggio di prova.'), findsOneWidget);
+        expect(_principale('Conferma'), findsOneWidget);
+        expect(risposta, AppExitResponse.cancel);
+      });
+
+      testWidgets('con un\'altra scrittura in volo la domanda resta, e si '
+          'chiude quando finisce anche quella (DFE-71)', (tester) async {
+        final attesa = Completer<Esito>();
+        final (container, _) = await _entra(
+          tester,
+          altri: {
+            'POST /utenti/$_idGiulia/disattivazione': [Attende(attesa.future)],
+          },
+        );
+        await _apriRiga(tester, 'Bianchi Giulia');
+        await _tocca(tester, _pulsante('Disattiva'));
+        await _tocca(tester, _principale('Conferma'));
+        final altra = Completer<void>();
+        unawaited(
+          container.read(scrittureInCorsoProvider).segui(() => altra.future),
+        );
+        AppExitResponse? risposta;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then(
+            (r) => risposta = r,
+          ),
+        );
+        await lascia(tester);
+
+        attesa.complete(Risponde.json(rispostaScritturaProva(versione: 4)));
+        await lascia(tester);
+
+        // La finestra di salvataggio si chiude da sotto la domanda.
+        expect(tester.takeException(), isNull);
+        expect(_principale('Conferma'), findsNothing);
         expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
-        await _tocca(tester, find.widgetWithText(TextButton, 'Resta'));
+        expect(risposta, isNull);
+
+        altra.complete();
+        await lascia(tester);
+
         expect(find.text('C\'è un\'operazione in corso'), findsNothing);
         expect(risposta, AppExitResponse.cancel);
+      });
+
+      testWidgets('«Esci»: la scrittura finisce con la domanda aperta, la '
+          'sessione resta (DFE-71)', (tester) async {
+        final (container, _) = await _entra(tester);
+        final attesa = Completer<void>();
+        unawaited(
+          container.read(scrittureInCorsoProvider).segui(() => attesa.future),
+        );
+        await tester.tap(paginaProtetta());
+        await lascia(tester);
+        expect(find.textContaining('Uscire comunque?'), findsOneWidget);
+
+        attesa.complete();
+        await lascia(tester);
+
+        expect(find.textContaining('Uscire comunque?'), findsNothing);
+        expect(container.read(sessioneProvider), isNotNull);
       });
       testWidgets('la «X» senza scritture in corso non chiede niente', (
         tester,

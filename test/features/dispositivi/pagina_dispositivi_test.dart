@@ -240,8 +240,8 @@ void main() {
       expect(server.richiesteA('GET /dispositivi'), hasLength(2));
     });
 
-    testWidgets('salvato con la domanda di chiusura aperta: si chiude la '
-        'finestra del nome, non la domanda (DFE-70)', (tester) async {
+    testWidgets('salvato con la domanda di chiusura aperta: si chiudono la '
+        'finestra del nome e la domanda (DFE-70, DFE-71)', (tester) async {
       final attesa = Completer<Esito>();
       await _entra(
         tester,
@@ -267,9 +267,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Rinomina il PC'), findsNothing);
-      expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Resta'));
-      await lascia(tester);
+      expect(find.text('C\'è un\'operazione in corso'), findsNothing);
       expect(risposta, AppExitResponse.cancel);
       expect(find.text('Nome del PC modificato.'), findsOneWidget);
     });
