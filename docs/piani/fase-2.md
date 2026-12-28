@@ -6,11 +6,9 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P2 – Basi: menu, pagine, date ed elenchi di valori (**In corso**: codice e prove
-  automatiche fatti, manca la prova a mano). P1 è **Fatto**.
-- Prossima azione: la prova a mano di P2 (passi in «Note per riprendere»); con esito positivo P2 è
-  **Fatto** e si passa a P3, con il via libera dell'utente.
-- In attesa dell'utente: l'esito della prova a mano di P2.
+- Passo corrente: P3 – Ricerca (**Da fare**). P1 e P2 sono **Fatto**.
+- Prossima azione: il codice di P3 (DFE-79, già confermata).
+- In attesa dell'utente: il via libera al codice di P3.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -95,7 +93,7 @@ di P9 e P10.
 - Note per riprendere: —
 
 ### P2 – Basi: menu, pagine, date ed elenchi di valori
-- Stato: In corso (28/12/2026: codice e prove automatiche; manca la prova a mano)
+- Stato: Fatto (28/12/2026)
 - Specifiche: 5.7, 7.7
 - Cosa: voce «Donatori», guscio con una sola voce, percorsi (DFE-78) con pagine segnaposto
   provvisorie, che P3, P4 e P5 sostituiscono; formattatore e campo delle date senza orario (DFE-84);
@@ -105,18 +103,12 @@ di P9 e P10.
 - Fatto quando: test su voci per i 4 ruoli, L2 con «Esci», `/donatori/<id>` permesso a L1, L2 e AMM
   e non a L3, date senza spostamenti di giorno, elenchi; `.\scripts\verifica.ps1` passa; rilettura;
   prova a mano (ingresso come L1 e L2).
-- Note per riprendere: resta solo la prova a mano. Backend locale avviato (README, «Avvio»), poi
-  `flutter run -d windows`:
-  1. Entrare come LIVELLO_1: si apre «Donatori» («Questa pagina non è ancora disponibile»); il menu è
-     Donatori, Utenze, Registro; «Utenze» mostra l'elenco come prima. «Esci».
-  2. Entrare come LIVELLO_2 (se manca, crearlo da «Utenze»): colonna con la sola voce «Donatori»,
-     sotto nome, ruolo ed «Esci»; niente «Nessuna funzione disponibile».
-  3. Sempre da LIVELLO_2, `Ctrl +` fino a 150 %: voce ed «Esci» restano visibili. «Esci».
-
-  Il campo data e gli elenchi non hanno ancora una schermata: li coprono le prove automatiche e di
-  integrazione. Per i passi seguenti: le pagine sono `PaginaProvvisoria` (`app.dart`); il campo data è
-  `CampoData`, e il valore si legge con `leggiGiornoScritto` dopo aver convalidato il `Form` (accetta
-  anche giorno e mese di una cifra; un testo sbagliato solleva `FormatException`, non vale «vuoto»).
+- Note per riprendere: prova a mano superata (ingresso come L1 e L2, 150 %). Il campo data e gli
+  elenchi non hanno ancora una schermata: li coprono le prove automatiche e di integrazione. Le pagine
+  sono `PaginaProvvisoria` (`app.dart`); il campo data è `CampoData`, e il valore si legge con
+  `leggiGiornoScritto` dopo aver convalidato il `Form` (un testo sbagliato solleva `FormatException`,
+  non vale «vuoto»). Da confermare entro P5: il campo accetta anche giorno e mese di una cifra
+  (`5/2/1980`), che DFE-84 non dice.
 
 ### P3 – Ricerca
 - Stato: Da fare
@@ -245,3 +237,4 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 28/12/2026 | P1 | R-7 sospesa in attesa del legale (C.16); premi delle benemerenze distribuiti tra FE-3, FE-4 e FE-6; R-5, R-6 e R-8 affidate a una sessione sul backend. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): assegna i premi alle fasi e sospende R-7` |
 | 28/12/2026 | P1 | R-5, R-6 e R-8 risolte nel backend e controllate nel suo README. Nessun codice, verifica del client non eseguita (solo documentazione) | `docs(piani): segna risolte le richieste R-5, R-6 e R-8` |
 | 28/12/2026 | P2 | Voce «Donatori», colonna con una voce sola per L2, percorsi con pagine provvisorie, `Giorno` e `CampoData`, modelli e repository dei quattro elenchi con il caso di integrazione. `scripts\verifica.ps1` passa (553 test), `scripts\integrazione.ps1` passa (29 prove). Rilettura con un modello più potente fatta. Manca la prova a mano | `feat(anagrafica): aggiunge la voce Donatori, le date senza orario e gli elenchi di valori` |
+| 28/12/2026 | P2 | Prova a mano superata (riferita dall'utente): P2 **Fatto**. Solo documentazione, verifica non rieseguita | `docs(piani): chiude il passo P2 di FE-2` |
