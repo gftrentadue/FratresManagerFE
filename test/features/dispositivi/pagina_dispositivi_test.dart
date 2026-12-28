@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -237,6 +240,39 @@ void main() {
       expect(server.richiesteA('GET /dispositivi'), hasLength(2));
     });
 
+    testWidgets('salvato con la domanda di chiusura aperta: si chiude la '
+        'finestra del nome, non la domanda (DFE-70)', (tester) async {
+      final attesa = Completer<Esito>();
+      await _entra(
+        tester,
+        altri: {
+          _patch: [Attende(attesa.future)],
+        },
+      );
+      await _apriRiga(tester, 'PC-SALA');
+      await _tocca(tester, _principale('Rinomina'));
+      await scrivi(tester, _campoNome(), 'PC-AMBULATORIO');
+      await _tocca(tester, _principale('Salva'));
+      AppExitResponse? risposta;
+      unawaited(
+        WidgetsBinding.instance.handleRequestAppExit().then(
+          (r) => risposta = r,
+        ),
+      );
+      await lascia(tester);
+      expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
+
+      attesa.complete(Risponde.json(_fatto()));
+      await lascia(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Rinomina il PC'), findsNothing);
+      expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Resta'));
+      await lascia(tester);
+      expect(risposta, AppExitResponse.cancel);
+      expect(find.text('Nome del PC modificato.'), findsOneWidget);
+    });
     testWidgets('un nome vuoto non parte', (tester) async {
       final (_, server) = await _entra(tester);
       await _apriRiga(tester, 'PC-SALA');

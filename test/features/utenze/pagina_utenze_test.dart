@@ -1637,6 +1637,125 @@ void main() {
         await lascia(tester);
       });
 
+      /// Il salvataggio finisce mentre la domanda è aperta (DFE-70): si
+      /// chiude la sua finestra e la domanda resta, con «Resta» che funziona.
+      Future<void> finisceSottoLaDomanda(
+        WidgetTester tester,
+        Completer<Esito> attesa,
+        Esito esito, {
+        required Finder finestra,
+      }) async {
+        AppExitResponse? risposta;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then(
+            (r) => risposta = r,
+          ),
+        );
+        await lascia(tester);
+        expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
+
+        attesa.complete(esito);
+        await lascia(tester);
+
+        expect(tester.takeException(), isNull);
+        expect(finestra, findsNothing);
+        expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
+        await tester.tap(find.widgetWithText(TextButton, 'Resta'));
+        await lascia(tester);
+        expect(find.text('C\'è un\'operazione in corso'), findsNothing);
+        expect(risposta, AppExitResponse.cancel);
+      }
+
+      testWidgets('salvata con la domanda aperta: si chiude la conferma, non '
+          'la domanda (DFE-70)', (tester) async {
+        final (attesa, _) = await inVolo(tester);
+
+        await finisceSottoLaDomanda(
+          tester,
+          attesa,
+          Risponde.json(rispostaScritturaProva(versione: 4)),
+          finestra: find.widgetWithText(FilledButton, 'Conferma'),
+        );
+
+        expect(find.text('Utenza disattivata.'), findsOneWidget);
+      });
+
+      for (final (caso, esito, messaggio) in [
+        (
+          'riuscita',
+          Risponde.json(rispostaScritturaProva(versione: 4)),
+          'Utenza modificata.',
+        ),
+        (
+          'in conflitto',
+          Risponde.errore(409, 'VERSIONE_NON_VALIDA'),
+          'L\'utenza era stata modificata da un altro operatore: controlla i '
+              'dati.',
+        ),
+      ]) {
+        testWidgets('modifica $caso con la domanda aperta: si chiude il '
+            'modulo, non la domanda (DFE-70)', (tester) async {
+          final attesa = Completer<Esito>();
+          await _entra(
+            tester,
+            altri: {
+              'PATCH /utenti/$_idGiulia': [Attende(attesa.future)],
+            },
+          );
+          await _apriRiga(tester, 'Bianchi Giulia');
+          await _tocca(tester, _principale('Modifica'));
+          await scrivi(tester, _campo('Cognome'), 'Bianchini');
+          await _tocca(tester, _principale('Salva'));
+
+          await finisceSottoLaDomanda(
+            tester,
+            attesa,
+            esito,
+            finestra: find.text('Modifica utenza'),
+          );
+
+          expect(find.text(messaggio), findsOneWidget);
+        });
+      }
+      testWidgets('creata con la domanda aperta: l\'offerta del codice si apre '
+          'sopra e, chiusa, resta la domanda (DFE-70)', (tester) async {
+        final attesa = Completer<Esito>();
+        await _entra(
+          tester,
+          altri: {
+            'POST /utenti': [Attende(attesa.future)],
+          },
+        );
+        await _tocca(tester, find.widgetWithText(FilledButton, 'Nuova utenza'));
+        await scrivi(tester, _campo('Nome'), 'Anna');
+        await scrivi(tester, _campo('Cognome'), 'Bruni');
+        await _tocca(tester, _menuRuolo());
+        await _tocca(tester, find.text('Livello 3').last);
+        await _tocca(tester, _principale('Crea utenza'));
+        AppExitResponse? risposta;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then(
+            (r) => risposta = r,
+          ),
+        );
+        await lascia(tester);
+
+        attesa.complete(
+          Risponde.json(
+            rispostaScritturaProva(id: _idNuova, versione: 1),
+            stato: 201,
+          ),
+        );
+        await lascia(tester);
+        expect(tester.takeException(), isNull);
+        expect(_principale('Crea utenza'), findsNothing);
+
+        await _tocca(tester, find.widgetWithText(TextButton, 'Non ora'));
+        expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
+        await _tocca(tester, find.widgetWithText(TextButton, 'Resta'));
+        expect(find.text('C\'è un\'operazione in corso'), findsNothing);
+        expect(risposta, AppExitResponse.cancel);
+      });
       testWidgets('la «X» senza scritture in corso non chiede niente', (
         tester,
       ) async {
@@ -1708,8 +1827,8 @@ void main() {
 
         expect(seconda, AppExitResponse.exit);
         expect(server.richiesteA('POST /accesso/uscita'), isEmpty);
-        // La scrittura non si completa: finendo con la domanda aperta, la
-        // finestra chiuderebbe quella invece di sé (DFE-70, in proposta).
+        attesa.complete(Risponde.json(rispostaScritturaProva(versione: 4)));
+        await lascia(tester);
       });
 
       testWidgets(

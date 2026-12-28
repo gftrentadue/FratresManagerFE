@@ -5,6 +5,7 @@ import '../api/invio_scrittura.dart';
 import '../api/operazione.dart';
 import '../api/provider_api.dart';
 import '../api/servizio_scrittura.dart';
+import 'chiudi_finestra.dart';
 import 'finestra_protetta.dart';
 import 'riquadro_messaggio.dart';
 
@@ -70,11 +71,11 @@ class _StatoFinestraConferma<T>
     final risposta = await invio;
     if (!mounted) return;
     if (risposta != null) {
-      Navigator.of(context).pop(widget.riuscita(risposta));
+      chiudiFinestra(context, widget.riuscita(risposta));
       return;
     }
     if (_invio.conflitto case final conflitto?) {
-      Navigator.of(context).pop(widget.daControllare(conflitto));
+      chiudiFinestra(context, widget.daControllare(conflitto));
       return;
     }
     setState(() {});

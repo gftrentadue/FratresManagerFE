@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/invio_scrittura.dart';
 import '../../../core/api/provider_api.dart';
+import '../../../core/interfaccia/chiudi_finestra.dart';
 import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
 import '../dati/repository_dispositivi.dart';
@@ -63,7 +64,8 @@ class _StatoFinestraNomePc extends ConsumerState<FinestraNomePc> {
     final risposta = await invio;
     if (!mounted) return;
     if (risposta != null) {
-      Navigator.of(context).pop(
+      chiudiFinestra(
+        context,
         EsitoPc.riuscita(
           risposta,
           versione: pc.versione,
@@ -73,7 +75,7 @@ class _StatoFinestraNomePc extends ConsumerState<FinestraNomePc> {
       return;
     }
     if (_invio.conflitto case final conflitto?) {
-      Navigator.of(context).pop(EsitoPc(errore: conflitto));
+      chiudiFinestra(context, EsitoPc(errore: conflitto));
       return;
     }
     setState(() {});

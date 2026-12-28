@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/invio_scrittura.dart';
 import '../../../core/api/provider_api.dart';
 import '../../../core/api/sessione.dart';
+import '../../../core/interfaccia/chiudi_finestra.dart';
 import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
 import '../dati/repository_utenze.dart';
@@ -99,7 +100,8 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
     final risposta = await invio;
     if (!mounted) return;
     if (risposta != null) {
-      Navigator.of(context).pop(
+      chiudiFinestra(
+        context,
         EsitoFinestra(
           conferma: _creazione ? null : 'Utenza modificata.',
           avviso: risposta.avviso,
@@ -118,7 +120,7 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
       return;
     }
     if (_invio.conflitto case final conflitto?) {
-      Navigator.of(context).pop(EsitoFinestra(errore: conflitto));
+      chiudiFinestra(context, EsitoFinestra(errore: conflitto));
       return;
     }
     setState(() {});
