@@ -18,7 +18,7 @@ backend**, non quando il codice del backend esiste.
 
 | Fase | Contenuto | Si parte quando | Stato | Piano |
 |---|---|---|---|---|
-| FE-1 | Fondamenta, accesso, utenze, dispositivi, registro | Fase 2 del backend (conclusa) | In corso | [fase-1.md](fase-1.md) |
+| FE-1 | Fondamenta, accesso, utenze, dispositivi, registro | Fase 2 del backend (conclusa) | Conclusa | [fase-1.md](fase-1.md) |
 | FE-2 | Anagrafica: ricerca, scheda, inserimento, modifica, consensi, periodi, donazioni, unione, cancellazione, anonimizzazione | Fase 3 del backend (conclusa) | Da iniziare | — |
 | FE-3 | Calendario, prenotazioni, contatti, elenco da contattare, persone senza anagrafica, ospedale, avvisi, ricerca per le emergenze, regole | Passo P14 della fase 4 del backend (concluso: README con i codici d'errore) | Da iniziare | — |
 | FE-4 | Giornata in tempo reale | Fase 5 del backend (conclusa) | Da iniziare | — |
@@ -44,6 +44,13 @@ README.
   per una (lettura della coda, battito, `/modifiche`, `/copia-locale`, flusso degli eventi). Se il
   client aggiunge un'altra rilettura automatica, per esempio del contatore degli avvisi, va
   segnalata al backend (BK-17, piano `..\FratresManagerBE\docs\piani\backup.md`).
+
+- **FE-5: dimensione del testo senza rete** (28/12/2026). DFE-45 (il PC non conserva la scala) vale per la
+  versione solo online: scrivendo il piano si decide che scala vede chi entra con la credenziale offline, che
+  non la porta. Vedi R-4 in [fase-1.md](fase-1.md).
+- **Installazione sul Server** (28/12/2026). Con l'associazione, tra le ultime cose: nomi dell'app (oggi quelli
+  generati da `flutter create`), programma di installazione, cartella e aggiornamenti; serve anche HTTPS con il
+  certificato interno.
 
 ## Come si lavora con un piano
 

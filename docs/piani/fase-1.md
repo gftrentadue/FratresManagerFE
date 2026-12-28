@@ -7,12 +7,12 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 «Errori»)
 
 ## Stato attuale
-- Passo corrente: P11 – Chiusura della fase (**In corso**). P1 … P10-ter sono **Fatti**.
-- Scritto il `README.md` del client; `verifica` (502 test), `integrazione` (24 prove) e la compilazione release
-  riescono (28/12/2026).
-- Prossima azione: l'utente fa la prova a mano di P11 (tabella in fondo) e ne riporta l'esito; poi la fase si chiude
-  e si propone il merge in `develop`.
-- In attesa dell'utente: l'esito della prova a mano di P11.
+- **Fase FE-1 conclusa** (28/12/2026). P1 … P11 sono **Fatti**.
+- `verifica` (502 test), `integrazione` (24 prove), compilazione release e giro breve di prove a mano superati.
+- Prossima azione: l'utente fa il commit e il merge di `feature/fase_1` in `develop`; poi si scrive il piano di
+  FE-2.
+- In attesa dell'utente: la decisione su R-4 e sui suggerimenti alle Specifiche (nota di P11). Non bloccano il
+  merge.
 
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
@@ -576,11 +576,11 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     la finestra lo dice e non ripiega sugli appunti di Flutter.
   - DFE-75: `messaggioUtenzaCambiata` (informazione, scrittura riuscita); `messaggioUtenzaModificata` resta per i
     conflitti in cui non è stato scritto niente. I PC non sono cambiati.
-  - DFE-76: `coloreRigaSpenta` in `colori.dart`, schiarito dopo la prova: il valore finale non è stato riguardato a mano.
+  - DFE-76: `coloreRigaSpenta` in `colori.dart`, schiarito dopo la prova: il valore finale è stato riguardato a mano in P11 (28/12/2026).
   - Le prove nuove non sono state viste fallire prima della correzione (comando rifiutato dall'hook).
 
 ### P11 – Chiusura della fase
-- Stato: In corso
+- Stato: Fatto (28/12/2026)
 - Specifiche: righe del backend citate dai passi
 - Cosa: `README.md` del client (come si installa, si configura e si avvia, che cosa fa), prova a
   mano completa contro il backend locale (elenco dei passaggi nel README, uno per funzione e per
@@ -593,11 +593,17 @@ l'alternativa scartata. Vincolo comune a tutte: Claude non può lanciare `dart r
     `verifica`, `integrazione` e `flutter build windows --release` riescono. La compilazione release produce
     `fratres_manager.exe`, `flutter_windows.dll` e `data\`; sul PC serve il Visual C++ Redistributable x64 (documentazione
     Flutter), non provato su un PC senza Visual Studio.
-  - Manca: la prova a mano. L'eseguibile release non è mai stato avviato.
+  - **Prova a mano**: al posto di quella completa del `README.md` l'utente ha accettato un **giro breve**
+    (28/12/2026), perché il resto era già provato nella stessa giornata: schermata di errore senza `config.json`,
+    accesso col file, appunti del codice, grigio schiarito. Tutto superato sull'eseguibile release.
+  - **Specifiche controllate** (28/12/2026): la scala del testo c'è (D-493, che sostituisce D-474) ma in RNF-13 e in
+    D-493 dice ancora che prima del login e senza rete vale il valore della postazione, contro DFE-45; «mostra
+    password» (DFE-43) non compare né in 7.8 né in RNF-15. Nessun suggerimento aggiunto finora.
   - Non decisi, da riprendere con l'installazione sul Server: HTTPS con certificato interno (oggi il client funziona solo
     sul computer dell'API), programma di installazione, cartella, aggiornamenti.
   - Rimasti come generati da `flutter create`: `description` in `pubspec.yaml`; nome del prodotto, produttore e titolo
-    in `windows/runner/`.
+    in `windows/runner/`: per scelta dell'utente (28/12/2026) restano così, si definiscono con
+    l'associazione tra le ultime cose.
 
 ## Prove a mano in sospeso
 Da fare in un'unica sessione al PC Windows, con `flutter run -d windows` contro il backend locale e
@@ -629,8 +635,8 @@ un'utenza sintetica creata dal comando di amministrazione (DFE-44). L'utente des
 | P10-ter | Appunti (DFE-74), con la cronologia di Windows attiva e svuotata: dopo «Copia» Ctrl+V incolla il codice e Win+V non lo mostra; dopo «Ho consegnato il codice» Ctrl+V non incolla e in Win+V non c'è una casella vuota | Fatta il 28/12/2026: superata |
 | P10-ter | «Nuova utenza» e «Modifica»: nessun campo rosso prima di «Crea utenza» o «Salva»; dopo, l'errore sparisce correggendo (DFE-73) | Fatta il 28/12/2026: superata |
 | P10-ter | Con l'elenco già letto, sbagliare una volta la password di un'utenza da un'altra finestra e disattivarla senza «Aggiorna»: l'avviso è un'informazione, non un errore (DFE-75) | Fatta il 28/12/2026: superata |
-| P10-ter | PC revocati e utenze disattivate in un grigio che si distingue dalle altre righe (DFE-76) | Fatta il 28/12/2026: superata; grigio poi schiarito, non riprovato |
-| P11 | Prova del `README.md` del client («Prova a mano completa») con la compilazione release (righe 1 e 2) e il grigio schiarito di DFE-76; completa o giro breve, da confermare con l'utente | Da fare |
+| P10-ter | PC revocati e utenze disattivate in un grigio che si distingue dalle altre righe (DFE-76) | Fatta il 28/12/2026: superata; grigio poi schiarito, riprovato in P11 |
+| P11 | Prova del `README.md` del client («Prova a mano completa») con la compilazione release (righe 1 e 2) e il grigio schiarito di DFE-76; ridotta a un giro breve per scelta dell'utente | Fatta il 28/12/2026: superata |
 
 ## Richieste al backend
 Non si modificano file del backend da questo piano: l'utente decide se e dove portarle.
@@ -640,7 +646,7 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | R-1 | Nessun indirizzo scrive `utente.scala_testo` (il login lo restituisce; la modifica delle utenze lo esclude, D2-28). È già previsto: RF-21 è in fase 7 del backend (D3-1, D3-4) | Le Specifiche vogliono la scala come preferenza dell'utente, valida su ogni postazione; senza l'indirizzo la scala resta della postazione. L'utente decide se anticiparlo in una fase del backend prima della 7 | **Risolta** (`PUT /accesso/scala-testo`, D7-12), nel README del backend su `develop` (28/12/2026); il client la usa in P8 (DFE-45, DFE-46) |
 | R-2 | Manca un comando per le prove di integrazione del client, che: (a) riporti pulito un database di prova dedicato e rifiuti ogni altro nome (`fratres_dev`, `fratres_test` e `*_prova` esclusi); (b) crei il primo amministratore e stampi nome utente e codice di primo accesso in JSON; (c) crei una sede sintetica se lo schema non la contiene (serve da FE-3: l'API non crea centri); (d) avvii l'API su una porta dedicata (8001) con quel database. Indirizzo e password del database restano nel `.env` del backend; comando documentato nel README | Provare in automatico client e backend (DFE-18) senza dipendere dall'interno del backend e senza che il client gestisca credenziali del database | **Risolta**: `python -m fratres.prove_client prepara` e `avvia`, nel README del backend («Prove di integrazione del client», letto il 27/12/2026 sul checkout `feature/backup`); per `avvia` si usa il Python di `.venv`, non `uv run` |
 | R-3 | Il README non elenca i valori di `registro_modifiche.operazione` (nelle risposte è testo libero; le Specifiche ne nominano solo alcuni) | Senza l'elenco il client non può offrire la tendina del filtro né etichette in italiano (DFE-67) | **Risolta**: i 12 valori sono nel README del backend, «Registro» (letto il 28/12/2026) |
-| R-4 | Il README del backend, «Dimensione del testo», dice ancora che prima del login vale l'ultimo valore della postazione e che una scelta senza rete si tiene sulla postazione | Il client fa diversamente per decisione confermata (DFE-45): il testo del contratto va allineato | Da decidere (riportata all'utente il 28/12/2026) |
+| R-4 | Il README del backend, «Dimensione del testo», dice ancora che prima del login vale l'ultimo valore della postazione e che una scelta senza rete si tiene sulla postazione | Il client fa diversamente per decisione confermata (DFE-45): il testo del contratto va allineato | Da decidere (riportata all'utente il 28/12/2026). Lo stesso testo è in RNF-13 e D-493 delle Specifiche. Da decidere nel piano di FE-5: che scala vede chi entra senza rete (la credenziale offline non la porta) |
 
 ## Diario
 | Data | Passo | Esito | Commit proposto |
@@ -675,3 +681,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 28/12/2026 | P10-ter | Scritte DFE-73 … DFE-76 con le prove; per DFE-74 nuovo codice C++ in `windows/runner`. `scripts\verifica.ps1` passa (502 test), `flutter build windows --debug` riesce. Manca la prova a mano | `fix: corregge errori dei campi, avvisi, righe spente e appunti del codice` |
 | 28/12/2026 | P10-ter | Prove a mano superate. Su richiesta dell'utente il grigio delle righe spente è più chiaro (contrasto da 4,5:1 a 3:1, DFE-76), senza nuova prova a mano. `scripts\verifica.ps1` passa (502 test). P10-ter **Fatto** | `fix: corregge errori dei campi, avvisi, righe spente e appunti del codice` |
 | 28/12/2026 | P11 | `README.md` del client con la prova a mano completa. `verifica.ps1` (502 test), `integrazione.ps1` (24 prove) e `flutter build windows --release` riescono. Aggiunta R-4. Manca la prova a mano: P11 resta «In corso» | `docs: aggiunge il README del client e la prova a mano di chiusura di FE-1` |
+| 28/12/2026 | P11 | Giro breve di prove a mano superato; Specifiche controllate (scala non allineata a DFE-45, «mostra password» assente). P11 **Fatto**, fase FE-1 **conclusa**. Nessun codice | `docs(piani): chiude la fase FE-1` |
