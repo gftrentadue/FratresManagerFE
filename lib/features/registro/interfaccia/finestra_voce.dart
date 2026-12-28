@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/testo_date.dart';
 import '../../../core/interfaccia/voci_finestra.dart';
+import '../dominio/operazioni_registro.dart';
 import '../dominio/tabelle_registro.dart';
 import '../dominio/voce_registro.dart';
 
@@ -37,7 +38,7 @@ class FinestraVoce extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DatoFinestra('Operazione', voce.operazione),
+              DatoFinestra('Operazione', nomeOperazione(voce.operazione)),
               DatoFinestra(
                 'Autore',
                 autore == null ? '—' : '$autore (${voce.nomeUtenteAutore})',

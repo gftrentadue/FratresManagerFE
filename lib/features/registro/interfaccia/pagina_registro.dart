@@ -8,6 +8,7 @@ import '../../../core/interfaccia/riquadro_messaggio.dart';
 import '../../../core/interfaccia/testo_date.dart';
 import '../dati/elenco_registro.dart';
 import '../dominio/filtri_registro.dart';
+import '../dominio/operazioni_registro.dart';
 import '../dominio/tabelle_registro.dart';
 import '../dominio/voce_registro.dart';
 import 'finestra_voce.dart';
@@ -99,6 +100,17 @@ class _StatoPaginaRegistro extends ConsumerState<PaginaRegistro> {
                   },
                   onScelta: (t) =>
                       setState(() => _bozza = _bozza.conTabella(t)),
+                ),
+              ),
+              SizedBox(
+                width: 360,
+                child: _Tendina(
+                  etichetta: 'Operazione',
+                  tutte: 'Tutte',
+                  scelta: _bozza.operazione,
+                  voci: Map.fromEntries(operazioniInOrdine),
+                  onScelta: (o) =>
+                      setState(() => _bozza = _bozza.conOperazione(o)),
                 ),
               ),
               _CampoGiorno(
@@ -364,7 +376,7 @@ class _RigaVoce extends StatelessWidget {
             testoDataOraSecondi(voce.dataOra),
             voce.autore ?? '—',
             voce.pc ?? '—',
-            voce.operazione,
+            nomeOperazione(voce.operazione),
             nomeTabella(voce.tabella),
           ],
           stile: Theme.of(context).textTheme.bodyMedium,

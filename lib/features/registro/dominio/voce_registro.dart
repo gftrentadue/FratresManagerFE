@@ -58,7 +58,7 @@ final class VoceRegistro {
   final String? tabella;
   final String? idRiga;
 
-  /// Testo libero: il README del backend non elenca i valori (R-3).
+  /// Il valore del contratto; il nome in italiano è in `nomeOperazione`.
   final String operazione;
 
   final Map<String, Object?>? valoriPrima;
@@ -86,9 +86,6 @@ final class VoceRegistro {
     return t == null || r == null ? null : (tabella: t, id: r);
   }
 }
-
-/// L'operazione che ha una spiegazione nel dettaglio (DFE-66).
-const operazioneConflitto = 'CONFLITTO';
 
 /// Un campo di una voce, con i due valori come si leggono.
 final class CampoVoce {

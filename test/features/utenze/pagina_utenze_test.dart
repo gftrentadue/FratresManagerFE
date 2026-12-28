@@ -1654,6 +1654,64 @@ void main() {
         expect(await risposta, AppExitResponse.exit);
       });
 
+      /// Il Server smette di rispondere: dopo due controlli falliti c'è la
+      /// copertura «Non collegato».
+      Future<void> cadeIlServer(
+        WidgetTester tester,
+        ServerPerPercorso server,
+      ) async {
+        for (var i = 0; i < 6; i++) {
+          server.programma('GET /stato', Fallisce.connessione());
+        }
+        await avanza(tester, const Duration(seconds: 12));
+        expect(find.text('Server non raggiungibile'), findsOneWidget);
+      }
+
+      testWidgets('la «X» senza collegamento chiude subito, senza chiedere '
+          '(DFE-69)', (tester) async {
+        final (attesa, server) = await inVolo(tester);
+        await cadeIlServer(tester, server);
+
+        AppExitResponse? esito;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then((r) => esito = r),
+        );
+        await lascia(tester);
+
+        expect(find.text('C\'è un\'operazione in corso'), findsNothing);
+        expect(esito, AppExitResponse.exit);
+        expect(server.richiesteA('POST /accesso/uscita'), isEmpty);
+        attesa.complete(Risponde.json(rispostaScritturaProva(versione: 4)));
+        await lascia(tester);
+      });
+
+      testWidgets('con la domanda già aperta, caduto il collegamento, una '
+          'seconda «X» chiude (DFE-69)', (tester) async {
+        final (attesa, server) = await inVolo(tester);
+        AppExitResponse? prima;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then((r) => prima = r),
+        );
+        await lascia(tester);
+        expect(find.text('C\'è un\'operazione in corso'), findsOneWidget);
+        await cadeIlServer(tester, server);
+        // La domanda è sotto la copertura: la prima richiesta non ha risposta.
+        expect(prima, isNull);
+
+        AppExitResponse? seconda;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then(
+            (r) => seconda = r,
+          ),
+        );
+        await lascia(tester);
+
+        expect(seconda, AppExitResponse.exit);
+        expect(server.richiesteA('POST /accesso/uscita'), isEmpty);
+        // La scrittura non si completa: finendo con la domanda aperta, la
+        // finestra chiuderebbe quella invece di sé (DFE-70, in proposta).
+      });
+
       testWidgets(
         '«Esci» con una scrittura in volo: «Resta» lascia la sessione, '
         '«Esci comunque» la chiude',

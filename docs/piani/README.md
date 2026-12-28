@@ -23,7 +23,7 @@ backend**, non quando il codice del backend esiste.
 | FE-3 | Calendario, prenotazioni, contatti, elenco da contattare, persone senza anagrafica, ospedale, avvisi, ricerca per le emergenze, regole | Passo P14 della fase 4 del backend (concluso: README con i codici d'errore) | Da iniziare | — |
 | FE-4 | Giornata in tempo reale | Fase 5 del backend (conclusa) | Da iniziare | — |
 | FE-5 | Lavoro senza rete (Specifiche 7.5): copia locale, coda, sincronizzazione, calcolo di idoneità in Dart | Fase 6 del backend (conclusa) | Da iniziare | — |
-| FE-6 | Report, esportazioni, messaggi | Fase 7 del backend conclusa (ora in preparazione) | Da iniziare | — |
+| FE-6 | Report, esportazioni, messaggi | Fase 7 del backend conclusa (conclusa al 28/12/2026) | Da iniziare | — |
 
 Fuori da tutte le fasi, in seguito (Requisiti e Specifiche): app Android (RNF-06), accesso da fuori
 sede (RNF-14), avviso prima di sovrascrivere (RF-27), HTTPS con certificato interno (si prepara con

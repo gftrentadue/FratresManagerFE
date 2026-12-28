@@ -235,7 +235,7 @@ void main() {
         ],
       );
 
-      await _tocca(tester, find.text('CONFLITTO'));
+      await _tocca(tester, find.text('Conflitto'));
 
       expect(find.text(notaConflitto), findsOneWidget);
     });
@@ -355,6 +355,97 @@ void main() {
 
       await _tocca(tester, _pulsante('Azzera'));
       expect(_parametri(server, 2), {'limite': '50'});
+    });
+
+    testWidgets('l\'operazione si manda con il valore del contratto, resta '
+        'cambiando gli altri filtri e «Azzera» la toglie', (tester) async {
+      final (_, server) = await _entra(
+        tester,
+        letture: [for (var i = 0; i < 4; i++) Risponde.json(<Object?>[])],
+        altri: {
+          'GET /utenti': [
+            Risponde.json([autoreJson()]),
+            Risponde.json([autoreJson()]),
+          ],
+        },
+      );
+
+      await _scegli(tester, 'Operazione', 'Accesso rifiutato');
+      await _tocca(tester, _filtra());
+      expect(_parametri(server, 1), {
+        'limite': '50',
+        'operazione': 'ACCESSO_FALLITO',
+      });
+
+      await _scegli(tester, 'Autore', 'Verdi Anna (anna.verdi)');
+      await _scegli(tester, 'Tabella', 'PC');
+      await _tocca(tester, find.text('Dal'));
+      await _tocca(tester, find.text('OK'));
+      await _tocca(tester, find.text('Al'));
+      await _tocca(tester, find.text('OK'));
+      await _tocca(tester, _filtra());
+      expect(_parametri(server, 2)['operazione'], 'ACCESSO_FALLITO');
+      expect(_parametri(server, 2).keys, containsAll(['dal', 'al']));
+
+      await _tocca(tester, _pulsante('Azzera'));
+      expect(_parametri(server, 3), {'limite': '50'});
+    });
+
+    testWidgets('«Modifiche di questa riga» toglie l\'operazione; togliere il '
+        'segno della riga la lascia', (tester) async {
+      final (_, server) = await _entra(
+        tester,
+        letture: [
+          for (var i = 0; i < 6; i++) Risponde.json([voceJson()]),
+        ],
+      );
+      await _scegli(tester, 'Operazione', 'Creazione');
+      await _tocca(tester, _filtra());
+
+      await _tocca(tester, find.text('PC-SEGRETERIA'));
+      await _tocca(tester, _pulsante('Modifiche di questa riga'));
+      expect(_parametri(server, 2), {
+        'limite': '50',
+        'tabella': 'utente',
+        'id_riga': idRigaProva,
+      });
+
+      // Con la riga filtrata si aggiunge un'operazione e si toglie il segno.
+      await _scegli(tester, 'Operazione', 'Uscita');
+      await _tocca(tester, _filtra());
+      expect(_parametri(server, 3)['id_riga'], idRigaProva);
+      await _tocca(tester, find.byTooltip('Togli il filtro per riga'));
+      expect(_parametri(server, 4), {
+        'limite': '50',
+        'tabella': 'utente',
+        'operazione': 'USCITA',
+      });
+    });
+
+    testWidgets('nell\'elenco e nel dettaglio il nome in italiano; un valore '
+        'sconosciuto com\'è', (tester) async {
+      await _entra(
+        tester,
+        letture: [
+          Risponde.json([
+            voceJson(operazione: 'CARICA_COPIA'),
+            voceJson(id: 99, operazione: 'VALORE_NUOVO', pc: 'PC-SALA'),
+          ]),
+        ],
+      );
+      expect(find.text('Scaricamento dell\'archivio avviato'), findsOneWidget);
+      expect(find.text('VALORE_NUOVO'), findsOneWidget);
+      expect(find.text('CARICA_COPIA'), findsNothing);
+
+      await _tocca(tester, find.text('PC-SEGRETERIA'));
+
+      expect(
+        find.descendant(
+          of: find.byType(FinestraVoce),
+          matching: find.text('Scaricamento dell\'archivio avviato'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('con un filtro nuovo le voci di prima spariscono anche se la '
@@ -626,9 +717,32 @@ void main() {
         ],
       );
 
-      await _tocca(tester, find.text('CONFLITTO'));
+      await _tocca(tester, find.text('Conflitto'));
 
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('la tendina «Operazione» con il nome più lungo', (
+      tester,
+    ) async {
+      final (_, server) = await _entra(
+        tester,
+        scala: 150,
+        letture: [
+          Risponde.json([voceJson()]),
+          Risponde.json([voceJson()]),
+        ],
+      );
+
+      await _scegli(
+        tester,
+        'Operazione',
+        'Scaricamento dell\'archivio avviato',
+      );
+      await _tocca(tester, _filtra());
+
+      expect(tester.takeException(), isNull);
+      expect(_parametri(server, 1)['operazione'], 'CARICA_COPIA');
     });
 
     testWidgets('il calendario', (tester) async {

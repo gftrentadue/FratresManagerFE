@@ -7,6 +7,7 @@ final class FiltriRegistro {
     this.idAutore,
     this.tabella,
     this.idRiga,
+    this.operazione,
     this.dal,
     this.al,
   }) : assert(idRiga == null || tabella != null);
@@ -15,6 +16,7 @@ final class FiltriRegistro {
   const FiltriRegistro.riga({required String this.tabella, required String id})
     : idRiga = id,
       idAutore = null,
+      operazione = null,
       dal = null,
       al = null;
 
@@ -32,6 +34,9 @@ final class FiltriRegistro {
   final String? tabella;
   final String? idRiga;
 
+  /// Il valore del contratto, non il nome in italiano.
+  final String? operazione;
+
   /// Giorni (conta solo la data); «al» è compreso.
   final DateTime? dal;
   final DateTime? al;
@@ -47,6 +52,7 @@ final class FiltriRegistro {
     idAutore: id,
     tabella: tabella,
     idRiga: idRiga,
+    operazione: operazione,
     dal: dal,
     al: al,
   );
@@ -56,6 +62,7 @@ final class FiltriRegistro {
     idAutore: idAutore,
     tabella: nuova,
     idRiga: nuova == tabella ? idRiga : null,
+    operazione: operazione,
     dal: dal,
     al: al,
   );
@@ -64,6 +71,7 @@ final class FiltriRegistro {
     idAutore: idAutore,
     tabella: tabella,
     idRiga: idRiga,
+    operazione: operazione,
     dal: giorno,
     al: al,
   );
@@ -72,12 +80,27 @@ final class FiltriRegistro {
     idAutore: idAutore,
     tabella: tabella,
     idRiga: idRiga,
+    operazione: operazione,
     dal: dal,
     al: giorno,
   );
 
-  FiltriRegistro senzaRiga() =>
-      FiltriRegistro(idAutore: idAutore, tabella: tabella, dal: dal, al: al);
+  FiltriRegistro conOperazione(String? nuova) => FiltriRegistro(
+    idAutore: idAutore,
+    tabella: tabella,
+    idRiga: idRiga,
+    operazione: nuova,
+    dal: dal,
+    al: al,
+  );
+
+  FiltriRegistro senzaRiga() => FiltriRegistro(
+    idAutore: idAutore,
+    tabella: tabella,
+    operazione: operazione,
+    dal: dal,
+    al: al,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -85,9 +108,11 @@ final class FiltriRegistro {
       other.idAutore == idAutore &&
       other.tabella == tabella &&
       other.idRiga == idRiga &&
+      other.operazione == operazione &&
       other.dal == dal &&
       other.al == al;
 
   @override
-  int get hashCode => Object.hash(idAutore, tabella, idRiga, dal, al);
+  int get hashCode =>
+      Object.hash(idAutore, tabella, idRiga, operazione, dal, al);
 }

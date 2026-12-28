@@ -168,6 +168,15 @@ class _StatoApp extends ConsumerState<App> {
 
   /// Prima di chiudere si prova l'uscita, al massimo [limiteUscita] (DFE-42).
   Future<AppExitResponse> _chiusura() async {
+    // Senza collegamento si chiude subito, anche con la domanda già aperta:
+    // starebbe sotto la copertura, senza modo di rispondere (DFE-69).
+    if (ref.read(connessioneProvider).coperto) {
+      // Aspetta solo un'uscita già partita.
+      await ref
+          .read(servizioAccessoProvider.notifier)
+          .uscitaPerChiusura(collegato: false);
+      return AppExitResponse.exit;
+    }
     // Con una scrittura in volo si chiede conferma (DFE-42). Una sola domanda
     // alla volta: un secondo clic sulla «X» non ne apre un'altra.
     if (_chiedeConferma) return AppExitResponse.cancel;

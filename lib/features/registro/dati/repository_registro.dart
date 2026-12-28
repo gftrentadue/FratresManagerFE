@@ -40,6 +40,7 @@ class RepositoryRegistroApi implements RepositoryRegistro {
         'utente_id': filtri.idAutore,
         'tabella': filtri.tabella,
         'id_riga': filtri.idRiga,
+        'operazione': filtri.operazione,
         // Dalla mezzanotte del giorno scelto…
         'dal': dal == null
             ? null
