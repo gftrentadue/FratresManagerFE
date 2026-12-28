@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/provider_api.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
 import '../../../core/navigazione/voci_menu.dart';
+import '../../../core/tema/colori.dart';
 import '../dati/elenco_utenze.dart';
 import '../dominio/azioni_utenza.dart';
 import '../dominio/utenza.dart';
@@ -114,6 +115,7 @@ class _StatoPaginaUtenze extends ConsumerState<PaginaUtenze> {
     setState(_messaggi.clear);
     _aggiungi(esito.errore, errore: true);
     _aggiungi(esito.avviso?.messaggio);
+    _aggiungi(esito.informazione);
     final offerta = esito.offerta;
     if (offerta == null) _aggiungi(esito.conferma);
     await lettura;
@@ -335,7 +337,7 @@ class _RigaUtenza extends StatelessWidget {
     final tema = Theme.of(context);
     final spenta = !utenza.attivo;
     final stile = tema.textTheme.bodyMedium?.copyWith(
-      color: spenta ? tema.colorScheme.onSurfaceVariant : null,
+      color: spenta ? coloreRigaSpenta : null,
     );
     final celle = [
       suaUtenza ? '${utenza.cognomeNome} (tu)' : utenza.cognomeNome,

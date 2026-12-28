@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fratres_manager/core/api/provider_api.dart';
+import 'package:fratres_manager/core/interfaccia/riquadro_messaggio.dart';
+import 'package:fratres_manager/core/tema/colori.dart';
+import 'package:fratres_manager/features/utenze/dati/appunti_riservati.dart';
 import 'package:fratres_manager/features/utenze/interfaccia/finestra_codice.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -578,11 +581,26 @@ void main() {
         await _tocca(tester, _principale('Salva'));
 
         expect(find.text('Utenza modificata.'), findsOneWidget);
+        // La scrittura è riuscita: è un'informazione, non un errore (DFE-75).
+        final avviso = find.text(
+          'L\'utenza era cambiata dall\'ultima lettura dell\'elenco: '
+          'controlla i dati.',
+        );
+        expect(avviso, findsOneWidget);
         expect(
-          find.text(
-            'L\'utenza era stata modificata da un altro operatore: controlla i dati.',
-          ),
-          findsOneWidget,
+          tester
+              .widget<RiquadroMessaggio>(
+                find.ancestor(
+                  of: avviso,
+                  matching: find.byType(RiquadroMessaggio),
+                ),
+              )
+              .errore,
+          isFalse,
+        );
+        expect(
+          find.textContaining('modificata da un altro operatore'),
+          findsNothing,
         );
       },
     );
@@ -1083,29 +1101,62 @@ void main() {
       },
     );
 
-    testWidgets('«Copia» copia il codice senza spazi', (tester) async {
+    /// Registra le risposte finte dei due canali degli appunti: quello di
+    /// Flutter, che il codice non deve usare, e quello riservato (DFE-74).
+    List<String?> fintiAppunti(
+      WidgetTester tester, {
+      required Future<Object?> Function(MethodCall) riservato,
+    }) {
+      final normali = <String?>[];
+      final messaggero = tester.binding.defaultBinaryMessenger;
+      messaggero.setMockMethodCallHandler(SystemChannels.platform, (c) async {
+        if (c.method == 'Clipboard.setData') {
+          normali.add((c.arguments as Map)['text'] as String?);
+        }
+        return null;
+      });
+      messaggero.setMockMethodCallHandler(canaleAppunti, riservato);
+      addTearDown(() {
+        messaggero.setMockMethodCallHandler(SystemChannels.platform, null);
+        messaggero.setMockMethodCallHandler(canaleAppunti, null);
+      });
+      return normali;
+    }
+
+    testWidgets('«Copia» copia il codice senza spazi, fuori dalla cronologia '
+        '(DFE-74)', (tester) async {
       String? copiato;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (chiamata) async {
-          if (chiamata.method == 'Clipboard.setData') {
-            copiato = (chiamata.arguments as Map)['text'] as String?;
+      final normali = fintiAppunti(
+        tester,
+        riservato: (chiamata) async {
+          if (chiamata.method == 'copia') {
+            copiato = chiamata.arguments as String;
           }
           return null;
         },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
       );
       await conCodice(tester);
 
       await _tocca(tester, _pulsante('Copia'));
 
       expect(copiato, codice);
+      expect(normali, isEmpty);
       expect(find.text('Copiato'), findsOneWidget);
+    });
+
+    testWidgets('se la copia non riesce lo dice e non ripiega sugli appunti '
+        'normali (DFE-74)', (tester) async {
+      final normali = fintiAppunti(
+        tester,
+        riservato: (_) async => throw PlatformException(code: 'appunti'),
+      );
+      await conCodice(tester);
+
+      await _tocca(tester, _pulsante('Copia'));
+
+      expect(find.textContaining('Copia non riuscita'), findsOneWidget);
+      expect(find.text('Copiato'), findsNothing);
+      expect(normali, isEmpty);
     });
 
     testWidgets(
@@ -1338,6 +1389,86 @@ void main() {
     }
   });
 
+  group('correzioni dopo le prove a mano', () {
+    const senzaNome = 'Scrivi il nome.';
+    const senzaCognome = 'Scrivi il cognome.';
+    const senzaRuolo = 'Scegli il ruolo.';
+
+    testWidgets('nuova utenza: nessun errore prima di «Crea utenza», poi '
+        'spariscono correggendo (DFE-73)', (tester) async {
+      await _entra(tester);
+      await _tocca(tester, find.widgetWithText(FilledButton, 'Nuova utenza'));
+      await scrivi(tester, _campo('Nome'), 'A');
+
+      expect(find.text(senzaCognome), findsNothing);
+      expect(find.text(senzaRuolo), findsNothing);
+
+      await scrivi(tester, _campo('Nome'), '');
+      expect(find.text(senzaNome), findsNothing);
+
+      await _tocca(tester, _principale('Crea utenza'));
+      expect(find.text(senzaNome), findsOneWidget);
+      expect(find.text(senzaCognome), findsOneWidget);
+      expect(find.text(senzaRuolo), findsOneWidget);
+
+      await scrivi(tester, _campo('Nome'), 'Anna');
+      expect(find.text(senzaNome), findsNothing);
+      expect(find.text(senzaCognome), findsOneWidget);
+    });
+
+    testWidgets(
+      'modifica utenza: l\'errore compare solo con «Salva» (DFE-73)',
+      (tester) async {
+        final (_, server) = await _entra(tester);
+        await _apriRiga(tester, 'Bianchi Giulia');
+        await _tocca(tester, _principale('Modifica'));
+        await scrivi(tester, _campo('Cognome'), '');
+        expect(find.text(senzaCognome), findsNothing);
+
+        await _tocca(tester, _principale('Salva'));
+        expect(find.text(senzaCognome), findsOneWidget);
+        expect(server.richiesteA('PATCH /utenti/$_idGiulia'), isEmpty);
+      },
+    );
+
+    testWidgets('disattivando un\'utenza cambiata dall\'ultima lettura, '
+        'l\'avviso è un\'informazione (DFE-75)', (tester) async {
+      await _entra(
+        tester,
+        altri: {
+          'POST /utenti/$_idGiulia/disattivazione': [
+            Risponde.json(rispostaScritturaProva(versione: 7)),
+          ],
+        },
+      );
+      await _apriRiga(tester, 'Bianchi Giulia');
+      await _tocca(tester, _pulsante('Disattiva'));
+      await _tocca(tester, _principale('Conferma'));
+
+      expect(find.text('Utenza disattivata.'), findsOneWidget);
+      final avviso = find.text(
+        'L\'utenza era cambiata dall\'ultima lettura dell\'elenco: '
+        'controlla i dati.',
+      );
+      expect(avviso, findsOneWidget);
+      final riquadro = find.ancestor(
+        of: avviso,
+        matching: find.byType(RiquadroMessaggio),
+      );
+      expect(tester.widget<RiquadroMessaggio>(riquadro).errore, isFalse);
+    });
+
+    testWidgets('le utenze disattivate sono nel grigio di colori.dart '
+        '(DFE-76)', (tester) async {
+      await _entra(tester);
+
+      Color? colore(String testo) =>
+          tester.widget<Text>(find.text(testo)).style?.color;
+      expect(colore('Verdi Paolo'), coloreRigaSpenta);
+      expect(colore('Neri Anna'), isNot(coloreRigaSpenta));
+    });
+  });
+
   group('decisioni confermate dopo la rilettura dell\'Advisor (18/12/2026)', () {
     /// Appunti finti: la prima voce è quello che c'è dentro.
     ({String? Function() testo, void Function(String?) imposta}) appunti(
@@ -1347,21 +1478,27 @@ void main() {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
         (chiamata) async {
-          if (chiamata.method == 'Clipboard.setData') {
-            contenuto = (chiamata.arguments as Map)['text'] as String?;
-          }
           if (chiamata.method == 'Clipboard.getData') {
             return contenuto == null ? null : {'text': contenuto};
           }
           return null;
         },
       );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        canaleAppunti,
+        (chiamata) async {
+          if (chiamata.method == 'copia') {
+            contenuto = chiamata.arguments as String;
+          }
+          if (chiamata.method == 'svuota') contenuto = null;
+          return null;
+        },
       );
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger
+          ..setMockMethodCallHandler(SystemChannels.platform, null)
+          ..setMockMethodCallHandler(canaleAppunti, null);
+      });
       return (testo: () => contenuto, imposta: (v) => contenuto = v);
     }
 
@@ -1544,7 +1681,8 @@ void main() {
       await _tocca(tester, find.text('Ho consegnato il codice'));
       await lascia(tester);
 
-      expect(a.testo(), '');
+      // Svuotati del tutto, senza un testo vuoto nella cronologia (DFE-74).
+      expect(a.testo(), isNull);
     });
 
     testWidgets('se negli appunti c\'è altro, non si toccano', (tester) async {

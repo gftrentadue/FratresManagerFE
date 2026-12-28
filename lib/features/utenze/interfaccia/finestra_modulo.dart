@@ -32,6 +32,10 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
   Ruolo? _ruolo;
   late final InvioScrittura _invio;
 
+  /// Vero dopo un «Crea utenza» o «Salva» con dati non validi: solo da lì i
+  /// campi si controllano mentre si scrive (DFE-73).
+  bool _controllaMentreScrive = false;
+
   Utenza? get _utenza => widget.utenza;
   bool get _creazione => _utenza == null;
 
@@ -71,7 +75,10 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
   Future<void> _salva() async {
     if (_invio.inCorso) return;
     // Dopo un esito incerto i campi sono bloccati e già controllati.
-    if (!_invio.operazioneAperta && !_chiave.currentState!.validate()) return;
+    if (!_invio.operazioneAperta && !_chiave.currentState!.validate()) {
+      setState(() => _controllaMentreScrive = true);
+      return;
+    }
     final repository = ref.read(repositoryUtenzeProvider);
     final nome = _nome.text.trim();
     final cognome = _cognome.text.trim();
@@ -105,8 +112,9 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
         EsitoFinestra(
           conferma: _creazione ? null : 'Utenza modificata.',
           avviso: risposta.avviso,
-          errore: !_creazione && risposta.richiedeRilettura(_utenza!.versione)
-              ? messaggioUtenzaModificata
+          informazione:
+              !_creazione && risposta.richiedeRilettura(_utenza!.versione)
+              ? messaggioUtenzaCambiata
               : null,
           offerta: _creazione
               ? OffertaCodice(
@@ -170,7 +178,9 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
             width: 440,
             child: Form(
               key: _chiave,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
+              autovalidateMode: _controllaMentreScrive
+                  ? AutovalidateMode.always
+                  : AutovalidateMode.disabled,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,

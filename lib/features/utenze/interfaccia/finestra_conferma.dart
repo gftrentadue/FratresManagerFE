@@ -85,8 +85,8 @@ class FinestraConferma extends ConsumerWidget {
         return EsitoFinestra(
           conferma: azione.fatto,
           avviso: risposta.avviso,
-          errore: risposta.richiedeRilettura(utenza.versione)
-              ? messaggioUtenzaModificata
+          informazione: risposta.richiedeRilettura(utenza.versione)
+              ? messaggioUtenzaCambiata
               : null,
           offerta: offerta == null
               ? null

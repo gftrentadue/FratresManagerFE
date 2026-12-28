@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/provider_api.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
 import '../../../core/navigazione/voci_menu.dart';
+import '../../../core/tema/colori.dart';
 import '../dati/elenco_dispositivi.dart';
 import '../dominio/pc.dart';
 import 'esito_pc.dart';
@@ -205,7 +206,7 @@ class _RigaPc extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final stile = tema.textTheme.bodyMedium?.copyWith(
-      color: pc.revocato ? tema.colorScheme.onSurfaceVariant : null,
+      color: pc.revocato ? coloreRigaSpenta : null,
     );
     final celle = [
       inUso ? '${pc.nome} (questo PC)' : pc.nome,

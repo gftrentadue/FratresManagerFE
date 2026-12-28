@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +7,7 @@ import '../../../core/api/errore_api.dart';
 import '../../../core/api/provider_api.dart';
 import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
+import '../dati/appunti_riservati.dart';
 import '../dati/repository_utenze.dart';
 import '../dominio/codice_primo_accesso.dart';
 import 'esito_finestra.dart';
@@ -90,6 +90,7 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
   // La richiesta parte appena si apre la finestra.
   bool _inCorso = true;
   bool _copiato = false;
+  bool _copiaFallita = false;
 
   @override
   void initState() {
@@ -131,8 +132,17 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
   }
 
   Future<void> _copia() async {
-    await Clipboard.setData(ClipboardData(text: _codice!.perLaCopia));
-    if (mounted) setState(() => _copiato = true);
+    try {
+      await copiaRiservata(_codice!.perLaCopia);
+    } on Exception {
+      if (mounted) setState(() => _copiaFallita = true);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _copiato = true;
+      _copiaFallita = false;
+    });
   }
 
   @override
@@ -140,7 +150,7 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
     // Il codice non resta negli appunti dopo la consegna (DFE-59): si svuotano
     // solo se contengono ancora lui.
     final copiato = _copiato ? _codice?.perLaCopia : null;
-    if (copiato != null) unawaited(_svuotaAppunti(copiato));
+    if (copiato != null) unawaited(svuotaAppuntiSe(copiato));
     super.dispose();
   }
 
@@ -190,6 +200,13 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
             ),
           ),
           const SizedBox(height: 16),
+          if (_copiaFallita) ...[
+            const RiquadroMessaggio(
+              testo:
+                  'Copia non riuscita: riprova, o detta il codice all\'utente.',
+            ),
+            const SizedBox(height: 16),
+          ],
           const RiquadroMessaggio(
             testo:
                 'Il codice non si può rileggere: consegnalo ora all\'utente.',
@@ -250,13 +267,5 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
         ),
       ),
     );
-  }
-}
-
-/// Svuota gli appunti se il testo è ancora [codice].
-Future<void> _svuotaAppunti(String codice) async {
-  final attuale = await Clipboard.getData(Clipboard.kTextPlain);
-  if (attuale?.text == codice) {
-    await Clipboard.setData(const ClipboardData(text: ''));
   }
 }

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fratres_manager/app.dart';
 import 'package:fratres_manager/core/api/provider_api.dart';
 import 'package:fratres_manager/core/navigazione/voci_menu.dart';
+import 'package:fratres_manager/core/tema/colori.dart';
 import 'package:fratres_manager/features/dispositivi/dominio/pc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -124,12 +125,8 @@ void main() {
 
       Color? colore(String testo) =>
           tester.widget<Text>(find.text(testo)).style?.color;
-      final grigio = Theme.of(tester.element(find.text('PC-VECCHIO')))
-          .colorScheme
-          .onSurfaceVariant;
-
-      expect(colore('PC-VECCHIO'), grigio);
-      expect(colore('PC-SALA'), isNot(grigio));
+      expect(colore('PC-VECCHIO'), coloreRigaSpenta);
+      expect(colore('PC-SALA'), isNot(coloreRigaSpenta));
     });
 
     testWidgets('Invio sulla riga con il fuoco apre la finestra', (

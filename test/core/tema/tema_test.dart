@@ -56,6 +56,20 @@ void main() {
       }
     });
 
+    test('il grigio delle righe spente si legge e si distingue (DFE-76)', () {
+      expect(
+        contrasto(coloreRigaSpenta, c.surface),
+        greaterThanOrEqualTo(3),
+        reason: 'ancora leggibile sullo sfondo',
+      );
+      // Il difetto era un grigio quasi uguale al testo normale.
+      expect(
+        contrasto(coloreRigaSpenta, c.onSurface),
+        greaterThanOrEqualTo(3),
+        reason: 'diverso dal testo normale',
+      );
+    });
+
     test('il colore principale non si confonde con quello dei problemi', () {
       final primario = HSLColor.fromColor(c.primary);
       final errore = HSLColor.fromColor(c.error);
