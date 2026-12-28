@@ -11,7 +11,7 @@ Backend: fase 2 conclusa (README, sezioni «Indirizzi», «Autenticazione», «S
 - `verifica` (502 test), `integrazione` (24 prove), compilazione release e giro breve di prove a mano superati.
 - Prossima azione: l'utente fa il commit e il merge di `feature/fase_1` in `develop`; poi si scrive il piano di
   FE-2.
-- In attesa dell'utente: R-4 (testo da portare nel README del backend). Non blocca il merge.
+- In attesa dell'utente: niente (R-4 risolta il 28/12/2026).
 
 ## Obiettivo e confini
 Alla fine della fase il client Windows: si collega all'API indicata da un file di configurazione;
@@ -646,7 +646,7 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | R-1 | Nessun indirizzo scrive `utente.scala_testo` (il login lo restituisce; la modifica delle utenze lo esclude, D2-28). È già previsto: RF-21 è in fase 7 del backend (D3-1, D3-4) | Le Specifiche vogliono la scala come preferenza dell'utente, valida su ogni postazione; senza l'indirizzo la scala resta della postazione. L'utente decide se anticiparlo in una fase del backend prima della 7 | **Risolta** (`PUT /accesso/scala-testo`, D7-12), nel README del backend su `develop` (28/12/2026); il client la usa in P8 (DFE-45, DFE-46) |
 | R-2 | Manca un comando per le prove di integrazione del client, che: (a) riporti pulito un database di prova dedicato e rifiuti ogni altro nome (`fratres_dev`, `fratres_test` e `*_prova` esclusi); (b) crei il primo amministratore e stampi nome utente e codice di primo accesso in JSON; (c) crei una sede sintetica se lo schema non la contiene (serve da FE-3: l'API non crea centri); (d) avvii l'API su una porta dedicata (8001) con quel database. Indirizzo e password del database restano nel `.env` del backend; comando documentato nel README | Provare in automatico client e backend (DFE-18) senza dipendere dall'interno del backend e senza che il client gestisca credenziali del database | **Risolta**: `python -m fratres.prove_client prepara` e `avvia`, nel README del backend («Prove di integrazione del client», letto il 27/12/2026 sul checkout `feature/backup`); per `avvia` si usa il Python di `.venv`, non `uv run` |
 | R-3 | Il README non elenca i valori di `registro_modifiche.operazione` (nelle risposte è testo libero; le Specifiche ne nominano solo alcuni) | Senza l'elenco il client non può offrire la tendina del filtro né etichette in italiano (DFE-67) | **Risolta**: i 12 valori sono nel README del backend, «Registro» (letto il 28/12/2026) |
-| R-4 | Il README del backend, «Dimensione del testo», dice ancora che prima del login vale l'ultimo valore della postazione e che una scelta senza rete si tiene sulla postazione | Il client fa diversamente per decisione confermata (DFE-45): il testo del contratto va allineato | Da decidere (riportata all'utente il 28/12/2026). Le Specifiche sono allineate (RNF-13, D-503 accettata il 28/12/2026); resta il README del backend. Da decidere nel piano di FE-5: che scala vede chi entra senza rete (la credenziale offline non la porta) |
+| R-4 | Il README del backend, «Dimensione del testo», dice ancora che prima del login vale l'ultimo valore della postazione e che una scelta senza rete si tiene sulla postazione | Il client fa diversamente per decisione confermata (DFE-45): il testo del contratto va allineato | **Risolta** (28/12/2026): Specifiche (RNF-13, D-503) e README del backend allineati. Resta per FE-5: che scala vede chi entra senza rete (la credenziale offline non la porta) |
 
 ## Diario
 | Data | Passo | Esito | Commit proposto |
@@ -684,3 +684,4 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | 28/12/2026 | P11 | Giro breve di prove a mano superato; Specifiche controllate (scala non allineata a DFE-45, «mostra password» assente). P11 **Fatto**, fase FE-1 **conclusa**. Nessun codice | `docs(piani): chiude la fase FE-1` |
 | 28/12/2026 | P11 | Aggiunti alle Specifiche i suggerimenti D-503 (scala del testo) e D-504 («Mostra password»), da accettare. Nessun codice | `docs(piani): registra i suggerimenti alle Specifiche` |
 | 28/12/2026 | P11 | Suggerimenti D-503 e D-504 accettati dall'utente. R-4 ancora da portare nel backend. Nessun codice | `docs(piani): registra i suggerimenti accettati nelle Specifiche` |
+| 28/12/2026 | P11 | R-4 risolta: README del backend allineato a D-503 in una sessione sul backend. Nessun codice | `docs(piani): segna risolta la richiesta R-4 al backend` |
