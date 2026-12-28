@@ -23,6 +23,8 @@ import 'features/accesso/dati/servizio_accesso.dart';
 import 'features/accesso/dominio/primo_accesso_in_corso.dart';
 import 'features/accesso/interfaccia/schermata_login.dart';
 import 'features/accesso/interfaccia/schermata_primo_accesso.dart';
+import 'features/anagrafica/interfaccia/conserva_ricerca.dart';
+import 'features/anagrafica/interfaccia/pagina_donatori.dart';
 import 'features/anagrafica/interfaccia/pagina_provvisoria.dart';
 import 'features/dispositivi/interfaccia/pagina_dispositivi.dart';
 import 'features/registro/dominio/filtri_registro.dart';
@@ -77,8 +79,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, stato) => const SchermataPrimoAccesso(),
       ),
       ShellRoute(
-        builder: (context, stato, child) =>
-            GuscioApp(percorso: stato.uri.path, child: child),
+        builder: (context, stato, child) => ConservaRicerca(
+          child: GuscioApp(percorso: stato.uri.path, child: child),
+        ),
         routes: [
           GoRoute(
             path: percorsoNessunaFunzione,
@@ -86,8 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: percorsoDonatori,
-            builder: (context, stato) =>
-                const PaginaProvvisoria(titolo: 'Donatori'),
+            builder: (context, stato) => const PaginaDonatori(),
             // Sottopagine: la ricerca resta sotto, per tornarci. «nuovo» va
             // prima di «:id», o sarebbe letto come un identificativo.
             routes: [

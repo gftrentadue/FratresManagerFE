@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Segnaposto delle pagine dell'anagrafica finché non sono scritte: la
-/// sostituiscono la ricerca (P3), la scheda (P4) e l'inserimento (P5) di FE-2.
+/// Segnaposto delle pagine dell'anagrafica non ancora scritte: la
+/// sostituiscono la scheda (P4) e l'inserimento (P5) di FE-2.
 class PaginaProvvisoria extends StatelessWidget {
   const PaginaProvvisoria({super.key, required this.titolo});
 
