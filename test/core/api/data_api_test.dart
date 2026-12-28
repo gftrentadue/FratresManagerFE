@@ -113,6 +113,61 @@ void main() {
     });
   });
 
+  group('Giorno: date senza orario', () {
+    // Con i giorni dei cambi d'ora legale, l'inizio e la fine dell'anno e il
+    // 29 febbraio: nessuno si deve spostare.
+    for (final testo in [
+      '1966-05-22',
+      '1980-01-01',
+      '2026-03-29',
+      '2026-10-25',
+      '2026-12-31',
+      '2028-02-29',
+    ]) {
+      test('$testo resta lo stesso giorno, letto e riscritto', () {
+        final giorno = Giorno.daApi(testo);
+
+        expect(giorno.perApi, testo);
+        expect(Giorno.daData(giorno.aMezzanotte), giorno);
+      });
+    }
+
+    for (final testo in [
+      '2026-02-30',
+      '2027-02-29',
+      '2026-13-01',
+      '2026-00-10',
+      '2026-1-5',
+      '05/01/2026',
+      '2026-01-05T00:00:00+01:00',
+      '',
+    ]) {
+      test('«$testo» non è una data', () {
+        expect(() => Giorno.daApi(testo), throwsFormatException);
+      });
+    }
+
+    test('daData prende i campi del calendario, senza convertire', () {
+      expect(
+        Giorno.daData(DateTime.utc(2026, 1, 1, 23, 59)).perApi,
+        '2026-01-01',
+      );
+    });
+
+    test('uguaglianza e ordine', () {
+      final a = Giorno.daApi('2026-01-31');
+      final b = Giorno.daApi('2026-02-01');
+
+      expect(a, Giorno.daApi('2026-01-31'));
+      expect(a.hashCode, Giorno.daApi('2026-01-31').hashCode);
+      expect(a, isNot(b));
+      expect(a.compareTo(b), isNegative);
+      expect(b.compareTo(a), isPositive);
+      expect(Giorno.daApi('2025-12-31').compareTo(a), isNegative);
+      expect(a.compareTo(a), 0);
+    });
+  });
+
   test('leggiDataOra porta la data nel fuso del PC', () {
     final letta = leggiDataOra('2026-12-16T10:05:07+01:00');
 

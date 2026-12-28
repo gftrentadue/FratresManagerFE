@@ -4,8 +4,10 @@ import 'dart:ui' show AppExitResponse;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fratres_manager/app.dart';
 import 'package:fratres_manager/core/api/provider_api.dart';
 import 'package:fratres_manager/core/interfaccia/riquadro_messaggio.dart';
+import 'package:fratres_manager/core/navigazione/voci_menu.dart';
 import 'package:fratres_manager/core/tema/colori.dart';
 import 'package:fratres_manager/features/utenze/dati/appunti_riservati.dart';
 import 'package:fratres_manager/features/utenze/interfaccia/finestra_codice.dart';
@@ -99,6 +101,9 @@ Future<(ProviderContainer, ServerPerPercorso)> _entra(
   });
   final c = await apriApp(tester, server);
   await accediDalModulo(tester);
+  // La pagina iniziale è «Donatori»: chi non ha la voce torna alla sua.
+  c.read(routerProvider).go(percorsoUtenze);
+  await lascia(tester);
   return (c, server);
 }
 

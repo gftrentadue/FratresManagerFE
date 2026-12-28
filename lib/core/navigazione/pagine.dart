@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'blocco_utente.dart';
 
-/// Per chi non ha funzioni in questa versione (LIVELLO_2 e LIVELLO_3,
-/// DFE-50): nessun menu, solo chi è collegato e «Esci».
+/// Per chi non ha funzioni in questa versione (LIVELLO_3, DFE-50): nessun
+/// menu, solo chi è collegato e «Esci».
 class PaginaNessunaFunzione extends StatelessWidget {
   const PaginaNessunaFunzione({super.key});
 

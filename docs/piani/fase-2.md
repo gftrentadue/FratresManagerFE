@@ -6,10 +6,11 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P2 – Basi: menu, pagine, date ed elenchi di valori (Da fare). P1 è **Fatto**.
-- Prossima azione: con il via libera dell'utente, il codice di P2. R-5, R-6 e R-8 sono risolte (README del
-  backend).
-- In attesa dell'utente: il via libera al codice di P2.
+- Passo corrente: P2 – Basi: menu, pagine, date ed elenchi di valori (**In corso**: codice e prove
+  automatiche fatti, manca la prova a mano). P1 è **Fatto**.
+- Prossima azione: la prova a mano di P2 (passi in «Note per riprendere»); con esito positivo P2 è
+  **Fatto** e si passa a P3, con il via libera dell'utente.
+- In attesa dell'utente: l'esito della prova a mano di P2.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -33,8 +34,7 @@ farà solo da FE-3. Fino ad allora una scheda oltre i 70 anni può risultare anc
 prima data utile.
 
 ## Punti del contratto da tenere presenti
-Letti il 28/12/2026 nel README del backend (`develop`; «Campi dell'unione» e i dati di prova, con
-R-5, R-6 e R-8, da `feature/richieste-client-fase-2`) e nelle rotte (`donatori.py`, `consensi.py`,
+Letti il 28/12/2026 nel README del backend (`develop`) e nelle rotte (`donatori.py`, `consensi.py`,
 `periodi.py`, `donazioni.py`, `elenchi.py`, `unioni.py`, `cancella_scheda.py`,
 `anonimizza_scheda.py`); se il backend cambia, il README vince.
 - **Date senza orario.** Nascita, donazione, periodo, consenso: `AAAA-MM-GG`, senza fuso. Il
@@ -95,7 +95,7 @@ di P9 e P10.
 - Note per riprendere: —
 
 ### P2 – Basi: menu, pagine, date ed elenchi di valori
-- Stato: Da fare
+- Stato: In corso (28/12/2026: codice e prove automatiche; manca la prova a mano)
 - Specifiche: 5.7, 7.7
 - Cosa: voce «Donatori», guscio con una sola voce, percorsi (DFE-78) con pagine segnaposto
   provvisorie, che P3, P4 e P5 sostituiscono; formattatore e campo delle date senza orario (DFE-84);
@@ -105,8 +105,18 @@ di P9 e P10.
 - Fatto quando: test su voci per i 4 ruoli, L2 con «Esci», `/donatori/<id>` permesso a L1, L2 e AMM
   e non a L3, date senza spostamenti di giorno, elenchi; `.\scripts\verifica.ps1` passa; rilettura;
   prova a mano (ingresso come L1 e L2).
-- Note per riprendere: la pagina iniziale viene da `percorsoIniziale` (prima voce); le prove di FE-1
-  che si aspettano «Utenze» dopo il login e «nessuna funzione» per L2 vanno aggiornate.
+- Note per riprendere: resta solo la prova a mano. Backend locale avviato (README, «Avvio»), poi
+  `flutter run -d windows`:
+  1. Entrare come LIVELLO_1: si apre «Donatori» («Questa pagina non è ancora disponibile»); il menu è
+     Donatori, Utenze, Registro; «Utenze» mostra l'elenco come prima. «Esci».
+  2. Entrare come LIVELLO_2 (se manca, crearlo da «Utenze»): colonna con la sola voce «Donatori»,
+     sotto nome, ruolo ed «Esci»; niente «Nessuna funzione disponibile».
+  3. Sempre da LIVELLO_2, `Ctrl +` fino a 150 %: voce ed «Esci» restano visibili. «Esci».
+
+  Il campo data e gli elenchi non hanno ancora una schermata: li coprono le prove automatiche e di
+  integrazione. Per i passi seguenti: le pagine sono `PaginaProvvisoria` (`app.dart`); il campo data è
+  `CampoData`, e il valore si legge con `leggiGiornoScritto` dopo aver convalidato il `Form` (accetta
+  anche giorno e mese di una cifra; un testo sbagliato solleva `FormatException`, non vale «vuoto»).
 
 ### P3 – Ricerca
 - Stato: Da fare
@@ -224,8 +234,8 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | R-7 | Le Specifiche (7.8) permettono di anonimizzare una scheda cancellata o unita, ma `GET /donatori/{id}` risponde 404: il client non ha la `versione` | Senza, il client anonimizza solo le schede che si aprono: le unite seguono la scheda che resta, quelle cancellate restano fuori | Sospesa (28/12/2026): in attesa del parere del legale (C.16) |
 | R-8 | Il database delle prove di integrazione non ha comuni né ospedali (arrivano con la migrazione) | Senza, comune di nascita e strutture diverse dalla sede non si provano contro il Server vero (P4, P5, P8): basta qualche riga sintetica in `prepara` | Risolta (28/12/2026): nel README del backend (suo P15) |
 
-Il backend ha realizzato R-5, R-6 e R-8 sul branch `feature/richieste-client-fase-2`: finché non è
-unito in `develop`, le prove di integrazione che le usano vogliono il backend su quel branch.
+R-5, R-6 e R-8 sono in `develop` del backend (28/12/2026): R-8 è provata dalle prove di integrazione
+di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 
 ## Diario
 | Data | Passo | Esito | Commit proposto |
@@ -234,3 +244,4 @@ unito in `develop`, le prove di integrazione che le usano vogliono il backend su
 | 28/12/2026 | P1 | Confermate DFE-77 … DFE-88 e le richieste R-5, R-6, R-8; R-7 e la fase dei premi ancora da decidere. P1 **Fatto**. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni di avvio di FE-2` |
 | 28/12/2026 | P1 | R-7 sospesa in attesa del legale (C.16); premi delle benemerenze distribuiti tra FE-3, FE-4 e FE-6; R-5, R-6 e R-8 affidate a una sessione sul backend. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): assegna i premi alle fasi e sospende R-7` |
 | 28/12/2026 | P1 | R-5, R-6 e R-8 risolte nel backend e controllate nel suo README. Nessun codice, verifica del client non eseguita (solo documentazione) | `docs(piani): segna risolte le richieste R-5, R-6 e R-8` |
+| 28/12/2026 | P2 | Voce «Donatori», colonna con una voce sola per L2, percorsi con pagine provvisorie, `Giorno` e `CampoData`, modelli e repository dei quattro elenchi con il caso di integrazione. `scripts\verifica.ps1` passa (553 test), `scripts\integrazione.ps1` passa (29 prove). Rilettura con un modello più potente fatta. Manca la prova a mano | `feat(anagrafica): aggiunge la voce Donatori, le date senza orario e gli elenchi di valori` |

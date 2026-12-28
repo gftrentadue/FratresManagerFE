@@ -405,10 +405,8 @@ void main() {
 
       final percorsi = [
         for (final r in s.richieste)
-          // `/stato` e la lettura dell'elenco con cui si apre la pagina
-          // Utenze (P9) non c'entrano con l'ordine di PUT e uscita.
-          if (r.uri.path != '/api/v1/stato' && r.uri.path != '/api/v1/utenti')
-            '${r.metodo} ${r.uri.path}',
+          // `/stato` non c'entra con l'ordine di PUT e uscita.
+          if (r.uri.path != '/api/v1/stato') '${r.metodo} ${r.uri.path}',
       ];
       expect(percorsi, [
         'POST /api/v1/accesso',

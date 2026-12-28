@@ -7,6 +7,7 @@ library;
 
 import 'casi/accesso.dart';
 import 'casi/dispositivi.dart';
+import 'casi/elenchi.dart';
 import 'casi/registro.dart';
 import 'casi/utenze.dart';
 
@@ -14,5 +15,6 @@ void main() {
   proveAccesso();
   proveUtenze();
   proveDispositivi();
+  proveElenchi();
   proveRegistro();
 }

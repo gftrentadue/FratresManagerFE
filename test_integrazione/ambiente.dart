@@ -15,6 +15,7 @@ import 'package:fratres_manager/core/configurazione/configurazione.dart';
 import 'package:fratres_manager/core/configurazione/postazione.dart';
 import 'package:fratres_manager/core/scala/servizio_scala.dart';
 import 'package:fratres_manager/features/accesso/dati/servizio_accesso.dart';
+import 'package:fratres_manager/features/anagrafica/dati/repository_elenchi.dart';
 import 'package:fratres_manager/features/dispositivi/dati/repository_dispositivi.dart';
 import 'package:fratres_manager/features/registro/dati/repository_registro.dart';
 import 'package:fratres_manager/features/utenze/dati/repository_utenze.dart';
@@ -89,6 +90,7 @@ class PcDiProva {
       contenitore.read(repositoryDispositiviProvider);
   RepositoryRegistro get registro =>
       contenitore.read(repositoryRegistroProvider);
+  RepositoryElenchi get elenchi => contenitore.read(repositoryElenchiProvider);
 
   /// Un'operazione nuova, come al clic dell'operatore.
   Operazione operazione() =>

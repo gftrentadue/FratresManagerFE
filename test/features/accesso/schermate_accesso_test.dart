@@ -42,7 +42,7 @@ void main() {
       tester,
     ) async {
       final s = server({
-        login: [Risponde.json(rispostaAccesso(ruolo: 'LIVELLO_2'))],
+        login: [Risponde.json(rispostaAccesso(ruolo: 'LIVELLO_3'))],
       });
       final c = await apriApp(tester, s);
 
@@ -50,13 +50,13 @@ void main() {
 
       expect(percorsoAttuale(c), '/');
       expect(find.text('Mario Rossi'), findsOneWidget);
-      expect(find.text('Livello 2'), findsOneWidget);
+      expect(find.text('Livello 3'), findsOneWidget);
       expect(
         find.text('Nessuna funzione disponibile in questa versione'),
         findsOneWidget,
       );
       expect(find.text('Accesso'), findsNothing);
-      expect(c.read(sessioneProvider)?.ruolo.codice, 'LIVELLO_2');
+      expect(c.read(sessioneProvider)?.ruolo.codice, 'LIVELLO_3');
     });
 
     testWidgets('con la sessione, il login e il primo accesso non si aprono', (
@@ -70,11 +70,11 @@ void main() {
 
       c.read(routerProvider).go('/accesso');
       await lascia(tester);
-      expect(percorsoAttuale(c), '/utenze');
+      expect(percorsoAttuale(c), '/donatori');
 
       c.read(routerProvider).go('/accesso/primo');
       await lascia(tester);
-      expect(percorsoAttuale(c), '/utenze');
+      expect(percorsoAttuale(c), '/donatori');
     });
 
     testWidgets('/accesso/primo senza un primo accesso in corso torna al '
@@ -104,22 +104,50 @@ void main() {
       // Con la sessione: solo le pagine del ruolo, il resto va alla prima
       // voce, senza catene di reindirizzamenti (DFE-51).
       for (final ruolo in [Ruolo.livello1, Ruolo.amministratoreSistema]) {
+        expect(vai('/donatori', ruolo: ruolo), isNull);
         expect(vai('/utenze', ruolo: ruolo), isNull);
         expect(vai('/registro', ruolo: ruolo), isNull);
-        expect(vai('/', ruolo: ruolo), '/utenze');
-        expect(vai('/accesso', ruolo: ruolo), '/utenze');
-        expect(vai('/accesso/primo', ruolo: ruolo), '/utenze');
-        expect(vai('/non-esiste', ruolo: ruolo), '/utenze');
+        expect(vai('/', ruolo: ruolo), '/donatori');
+        expect(vai('/accesso', ruolo: ruolo), '/donatori');
+        expect(vai('/accesso/primo', ruolo: ruolo), '/donatori');
+        expect(vai('/non-esiste', ruolo: ruolo), '/donatori');
       }
       expect(vai('/dispositivi', ruolo: Ruolo.amministratoreSistema), isNull);
-      expect(vai('/dispositivi', ruolo: Ruolo.livello1), '/utenze');
-      for (final ruolo in [Ruolo.livello2, Ruolo.livello3]) {
-        expect(vai('/', ruolo: ruolo), isNull);
-        expect(vai('/utenze', ruolo: ruolo), '/');
-        expect(vai('/registro', ruolo: ruolo), '/');
-        expect(vai('/dispositivi', ruolo: ruolo), '/');
-        expect(vai('/accesso', ruolo: ruolo), '/');
-        expect(vai('/non-esiste', ruolo: ruolo), '/');
+      expect(vai('/dispositivi', ruolo: Ruolo.livello1), '/donatori');
+
+      // Le sottopagine di «Donatori», di un solo livello (DFE-78).
+      for (final ruolo in [
+        Ruolo.livello1,
+        Ruolo.livello2,
+        Ruolo.amministratoreSistema,
+      ]) {
+        expect(vai('/donatori/nuovo', ruolo: ruolo), isNull);
+        expect(vai('/donatori/abc-123', ruolo: ruolo), isNull);
+        expect(vai('/donatori/', ruolo: ruolo), '/donatori');
+        expect(vai('/donatori/abc/altro', ruolo: ruolo), '/donatori');
+        expect(vai('/donatori-altro', ruolo: ruolo), '/donatori');
+      }
+      // Le altre voci non hanno sottopagine.
+      expect(vai('/utenze/abc', ruolo: Ruolo.livello1), '/donatori');
+
+      expect(vai('/', ruolo: Ruolo.livello2), '/donatori');
+      expect(vai('/utenze', ruolo: Ruolo.livello2), '/donatori');
+      expect(vai('/registro', ruolo: Ruolo.livello2), '/donatori');
+      expect(vai('/dispositivi', ruolo: Ruolo.livello2), '/donatori');
+      expect(vai('/accesso', ruolo: Ruolo.livello2), '/donatori');
+      expect(vai('/non-esiste', ruolo: Ruolo.livello2), '/donatori');
+
+      expect(vai('/', ruolo: Ruolo.livello3), isNull);
+      for (final dove in [
+        '/donatori',
+        '/donatori/abc-123',
+        '/utenze',
+        '/registro',
+        '/dispositivi',
+        '/accesso',
+        '/non-esiste',
+      ]) {
+        expect(vai(dove, ruolo: Ruolo.livello3), '/', reason: dove);
       }
     });
   });
@@ -159,7 +187,7 @@ void main() {
       final corpo = s.richiesteA(login).single.corpo! as Map<String, Object?>;
       expect(corpo['nome_utente'], 'mario.rossi', reason: 'senza gli spazi');
       expect(corpo['password'], passwordDiProva);
-      expect(percorsoAttuale(c), '/utenze');
+      expect(percorsoAttuale(c), '/donatori');
     });
 
     testWidgets('la password è nascosta, senza correzioni né suggerimenti', (
@@ -551,7 +579,7 @@ void main() {
       c.read(routerProvider).go('/non-esiste');
       await lascia(tester);
 
-      expect(percorsoAttuale(c), '/utenze');
+      expect(percorsoAttuale(c), '/donatori');
       expect(paginaProtetta(), findsOneWidget);
     });
 
@@ -615,7 +643,7 @@ void main() {
       final c = await apriApp(tester, s);
       await accediDalModulo(tester);
 
-      // Una richiesta qualsiasi: la pagina Utenze (P9) legge già `/utenti` da sola.
+      // Una richiesta qualsiasi, fatta a mano.
       final fallita = expectLater(
         c
             .read(clientApiProvider)

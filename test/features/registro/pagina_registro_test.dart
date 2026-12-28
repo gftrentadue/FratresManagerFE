@@ -271,7 +271,6 @@ void main() {
         altri: {
           'GET /utenti': [
             Risponde.json([autoreJson()]),
-            Risponde.json([autoreJson()]),
           ],
         },
       );
@@ -337,7 +336,6 @@ void main() {
         altri: {
           'GET /utenti': [
             Risponde.json([autoreJson()]),
-            Risponde.json([autoreJson()]),
           ],
         },
       );
@@ -364,7 +362,6 @@ void main() {
         letture: [for (var i = 0; i < 4; i++) Risponde.json(<Object?>[])],
         altri: {
           'GET /utenti': [
-            Risponde.json([autoreJson()]),
             Risponde.json([autoreJson()]),
           ],
         },
@@ -521,9 +518,7 @@ void main() {
           Risponde.json([voceJson()]),
         ],
         altri: {
-          // La pagina Utenze, aperta al login, legge per prima.
           'GET /utenti': [
-            Risponde.json(<Object?>[]),
             Risponde.errore(503, 'DATABASE_NON_RAGGIUNGIBILE'),
             Risponde.json([autoreJson()]),
           ],
@@ -535,7 +530,7 @@ void main() {
       await _tocca(tester, find.text('Aggiorna'));
 
       expect(find.text('Elenco degli utenti non disponibile'), findsNothing);
-      expect(server.richiesteA('GET /utenti'), hasLength(3));
+      expect(server.richiesteA('GET /utenti'), hasLength(2));
     });
 
     testWidgets('«Dal» dal calendario va nella richiesta, con il «+» del fuso '
@@ -635,7 +630,7 @@ void main() {
 
     testWidgets('dalla finestra «Utenza», anche su quella riservata vista da '
         'un Livello 1', (tester) async {
-      final (_, server) = await _entra(
+      final (c, server) = await _entra(
         tester,
         ruolo: 'LIVELLO_1',
         apriRegistro: false,
@@ -651,6 +646,8 @@ void main() {
           ],
         },
       );
+      c.read(routerProvider).go(percorsoUtenze);
+      await lascia(tester);
       await _tocca(tester, find.textContaining('Neri'));
       await _tocca(tester, _pulsante('Modifiche nel registro'));
 

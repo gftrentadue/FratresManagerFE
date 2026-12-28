@@ -199,7 +199,7 @@ class ServerPerPercorso extends ServerFinto {
     if (chiave == 'GET /stato') {
       return Risponde.json({'versione': '0.0.0', 'database': 'ok'});
     }
-    // La pagina Utenze si apre da sola dopo il login (P9).
+    // Le pagine con un elenco lo leggono da sole all'apertura.
     if (chiave == 'GET /utenti') return Risponde.json(<Object?>[]);
     if (chiave == 'GET /dispositivi') return Risponde.json(<Object?>[]);
     if (chiave == 'GET /registro') return Risponde.json(<Object?>[]);
