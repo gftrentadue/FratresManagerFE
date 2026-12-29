@@ -8,8 +8,8 @@ anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e 
 ## Stato attuale
 - Passo corrente: P5 – Inserimento (**Da fare**). P1, P2, P3 e P4 sono **Fatto**.
 - Prossima azione: il codice di P5 (DFE-81, DFE-83, DFE-84), leggendo le note di P2 e di P5.
-- In attesa dell'utente: il commit di P4, il merge di R-10 in `develop` del backend e il via
-  libera al codice di P5, con la conferma sulle date a una cifra (note di P2).
+- In attesa dell'utente: il commit di P4 e il via libera al codice di P5, con la conferma sulle
+  date a una cifra (note di P2).
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -251,14 +251,14 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | R-6 | I nomi dei gruppi di campi di `scelta_campi` (e di `campi[].gruppo`) stanno solo nel codice | Il client usa solo ciò che è documentato; servono per le etichette e le scelte (P9) | Risolta (28/12/2026): nel README del backend (suo P15) |
 | R-7 | Le Specifiche (7.8) permettono di anonimizzare una scheda cancellata o unita, ma `GET /donatori/{id}` risponde 404: il client non ha la `versione` | Senza, il client anonimizza solo le schede che si aprono: le unite seguono la scheda che resta, quelle cancellate restano fuori | Sospesa (28/12/2026): in attesa del parere del legale (C.16) |
 | R-9 | `GET /donatori/{id}` dà `idoneo_oggi` e `prima_data_utile` anche a un donatore NON_ATTIVO | La scheda direbbe insieme «Non attivo» e «Idoneo oggi: Sì» (P4, DFE-89) | Risolta (29/12/2026): in `develop` del backend e nel suo README, «Idoneità nella scheda» (D-507) |
-| R-10 | `prima_data_utile` della scheda può essere passata, anche prima di un periodo in corso; la risposta non dice quale «oggi» ha usato | La scheda deve dare la prima data utile da oggi in poi e dire a che giorno si riferisce (DFE-90) | Realizzata (29/12/2026) sul branch del backend, da unire in `develop`; client adeguato |
+| R-10 | `prima_data_utile` della scheda può essere passata, anche prima di un periodo in corso; la risposta non dice quale «oggi» ha usato | La scheda deve dare la prima data utile da oggi in poi e dire a che giorno si riferisce (DFE-90) | Risolta (29/12/2026): in `develop` del backend (D-508); client adeguato |
 | R-8 | Il database delle prove di integrazione non ha comuni né ospedali (arrivano con la migrazione) | Senza, comune di nascita e strutture diverse dalla sede non si provano contro il Server vero (P4, P5, P8): basta qualche riga sintetica in `prepara` | Risolta (28/12/2026): nel README del backend (suo P15) |
 
 R-9 è fatta (29/12/2026) e il client è adeguato: di un non attivo la scheda non mostra «Prima
 data utile» né «Idoneo oggi».
 
-R-10 è fatta nel backend (D-508, branch `fix/prima-data-utile-da-oggi`, al 29/12/2026 con il
-commit ma da unire in `develop`) e il client è adeguato: `prima_data_utile` parte da oggi, senza
+R-10 è in `develop` del backend (D-508, merge riferito dall'utente il 29/12/2026) e il client è
+adeguato: `prima_data_utile` parte da oggi, senza
 «(può essere già passata)», e i «fino al» si calcolano con il campo `oggi` della scheda; la data a
 video resta quella della barra (DFE-90). Il client richiede `oggi`: con un backend senza R-10 la
 scheda non si apre.
