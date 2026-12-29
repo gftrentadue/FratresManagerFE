@@ -232,6 +232,7 @@ final class Scheda {
     required this.etaFertileDaVerificare,
     required this.segno65Anni,
     required this.dataNascitaMancante,
+    required this.oggi,
     required this.primaDataUtile,
     required this.motivoNessunaData,
     required this.idoneoOggi,
@@ -282,6 +283,7 @@ final class Scheda {
       etaFertileDaVerificare: dati['eta_fertile_da_verificare']! as bool,
       segno65Anni: dati['segno_65_anni']! as bool,
       dataNascitaMancante: dati['data_nascita_mancante']! as bool,
+      oggi: Giorno.daApi(dati['oggi']! as String),
       primaDataUtile: _giorno(dati['prima_data_utile']),
       motivoNessunaData: dati['motivo_nessuna_data'] as String?,
       idoneoOggi: dati['idoneo_oggi'] as bool?,
@@ -348,7 +350,11 @@ final class Scheda {
   final bool segno65Anni;
   final bool dataNascitaMancante;
 
-  /// Per il sangue intero; può essere già passata.
+  /// La data italiana del Server con cui sono calcolati stato e idoneità.
+  final Giorno oggi;
+
+  /// Per il sangue intero: il primo giorno da [oggi], compreso, in cui nessun
+  /// controllo ferma il donatore. Non è mai passata.
   final Giorno? primaDataUtile;
 
   final String? motivoNessunaData;

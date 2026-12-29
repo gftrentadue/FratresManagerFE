@@ -6,11 +6,10 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P4 – Scheda in lettura (**In corso**). P1, P2 e P3 sono **Fatto**.
-- Prossima azione: adeguare la scheda a R-9 (con il via libera); poi a R-10 quando il backend è
-  pronto, e la prova a mano di P4.
-- In attesa dell'utente: il via libera per R-9, il contratto di R-10 (nella sessione del
-  backend) e l'esito della prova a mano.
+- Passo corrente: P5 – Inserimento (**Da fare**). P1, P2, P3 e P4 sono **Fatto**.
+- Prossima azione: il codice di P5 (DFE-81, DFE-83, DFE-84), leggendo le note di P2 e di P5.
+- In attesa dell'utente: il commit di P4, il merge di R-10 in `develop` del backend e il via
+  libera al codice di P5, con la conferma sulle date a una cifra (note di P2).
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -132,7 +131,7 @@ di P9 e P10.
   chiesto di cambiarla).
 
 ### P4 – Scheda in lettura
-- Stato: In corso
+- Stato: Fatto (29/12/2026)
 - Specifiche: 5.2, 6.3 … 6.5, 7.7
 - Cosa: `GET /donatori/{id}` e la pagina di DFE-80 al posto del segnaposto, con tutte le sezioni in
   sola lettura, scheda unita, scheda anonimizzata e «Modifiche nel registro».
@@ -140,21 +139,20 @@ di P9 e P10.
 - Fatto quando: test su ogni stato mostrato e motivo di «non idoneo», campi vuoti, valori
   sconosciuti mostrati come arrivano, `SCHEDA_UNITA` con «Apri la scheda», 150 %; `verifica` e
   `integrazione` passano; rilettura; prova a mano.
-- Note per riprendere: codice, prove e rilettura fatti (29/12/2026); mancano l'adeguamento a R-9
-  (DFE-89) e la prova a mano. La scheda è `PaginaScheda` con `LetturaScheda`; si legge all'apertura e con «Aggiorna» o
+- Note per riprendere: prova a mano superata (riferita dall'utente il 29/12/2026), dopo
+  l'adeguamento a R-9 (DFE-89) e a R-10 (DFE-90). La scheda è `PaginaScheda` con `LetturaScheda`; si legge all'apertura e con «Aggiorna» o
   «Riprova».
   - Scelte di dettaglio che DFE-80 non fissa, segnalate all'utente: fattore RH «Positivo» o
     «Negativo»; testi italiani di motivi, origine e avvisi; colonna «Origine» nelle donazioni; di
     una scheda anonimizzata solo l'anno di nascita; da «Modifiche nel registro» si torna con il
     menu.
   - «Fino al»: i periodi sovrapposti o contigui si concatenano (Specifiche 6.5 e 6.18, D-357) sul
-    giorno del PC; se non ne copre nessuno, «Sospeso» resta senza data.
+    giorno `oggi` della scheda; se non ne copre nessuno, «Sospeso» resta senza data.
   - `da_rivedere`: le Specifiche 8.4 non ne elencano i valori, si mostra il testo com'è.
   - Di DFE-90 sono fatti «non disponibile fino al» dentro «Stato» e la data di oggi nella barra
-    (`DataDiOggi`). Resta la data utile da oggi (R-10): finché non c'è, resta «(può essere già
-    passata)».
-  - La prova di integrazione fissa `idoneoOggi` vero per un non attivo: da cambiare, R-9 è in
-    `develop` del backend.
+    (`DataDiOggi`), e la data utile da oggi (R-10).
+  - La prova di integrazione sul non attivo segue R-9: idoneità e date vuote, motivo
+    `NON_ATTIVO`.
   - Prova a mano: `.\scripts\donatori_prova.ps1` ora aggiunge anche periodi, donazioni, consensi,
     avvisi e il comune `X001`, già caricati in `fratres_dev`. Le date dei periodi partono dal giorno
     del primo lancio e non si rinnovano: «Di Collaudo Nicolò» è non disponibile fino al 18/01/2027,
@@ -253,18 +251,17 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | R-6 | I nomi dei gruppi di campi di `scelta_campi` (e di `campi[].gruppo`) stanno solo nel codice | Il client usa solo ciò che è documentato; servono per le etichette e le scelte (P9) | Risolta (28/12/2026): nel README del backend (suo P15) |
 | R-7 | Le Specifiche (7.8) permettono di anonimizzare una scheda cancellata o unita, ma `GET /donatori/{id}` risponde 404: il client non ha la `versione` | Senza, il client anonimizza solo le schede che si aprono: le unite seguono la scheda che resta, quelle cancellate restano fuori | Sospesa (28/12/2026): in attesa del parere del legale (C.16) |
 | R-9 | `GET /donatori/{id}` dà `idoneo_oggi` e `prima_data_utile` anche a un donatore NON_ATTIVO | La scheda direbbe insieme «Non attivo» e «Idoneo oggi: Sì» (P4, DFE-89) | Risolta (29/12/2026): in `develop` del backend e nel suo README, «Idoneità nella scheda» (D-507) |
-| R-10 | `prima_data_utile` della scheda può essere passata, anche prima di un periodo in corso; la risposta non dice quale «oggi» ha usato | La scheda deve dare la prima data utile da oggi in poi e dire a che giorno si riferisce (DFE-90) | Aperta (29/12/2026): passata alla sessione sul backend |
+| R-10 | `prima_data_utile` della scheda può essere passata, anche prima di un periodo in corso; la risposta non dice quale «oggi» ha usato | La scheda deve dare la prima data utile da oggi in poi e dire a che giorno si riferisce (DFE-90) | Realizzata (29/12/2026) sul branch del backend, da unire in `develop`; client adeguato |
 | R-8 | Il database delle prove di integrazione non ha comuni né ospedali (arrivano con la migrazione) | Senza, comune di nascita e strutture diverse dalla sede non si provano contro il Server vero (P4, P5, P8): basta qualche riga sintetica in `prepara` | Risolta (28/12/2026): nel README del backend (suo P15) |
 
-R-9 è fatta (29/12/2026): un non attivo ha `prima_data_utile` e `idoneo_oggi` vuoti e
-`motivo_nessuna_data` `NON_ATTIVO`. Il client non è ancora adeguato: la scheda scriverebbe
-«Nessuna: NON_ATTIVO» e «Non calcolabile», e l'aspettativa sul non attivo in
-`test_integrazione/casi/scheda.dart` non vale più. L'adeguamento non aspetta R-10: serve il via
-libera dell'utente.
+R-9 è fatta (29/12/2026) e il client è adeguato: di un non attivo la scheda non mostra «Prima
+data utile» né «Idoneo oggi».
 
-R-10: la data di oggi a video è ormai quella della barra (DFE-90). Il campo `oggi` proposto nel
-backend (D7-84) serve comunque alla scheda per calcolare i «fino al» con il giorno del Server
-invece di quello del PC.
+R-10 è fatta nel backend (D-508, branch `fix/prima-data-utile-da-oggi`, al 29/12/2026 con il
+commit ma da unire in `develop`) e il client è adeguato: `prima_data_utile` parte da oggi, senza
+«(può essere già passata)», e i «fino al» si calcolano con il campo `oggi` della scheda; la data a
+video resta quella della barra (DFE-90). Il client richiede `oggi`: con un backend senza R-10 la
+scheda non si apre.
 
 R-5, R-6 e R-8 sono in `develop` del backend (28/12/2026): R-8 è provata dalle prove di integrazione
 di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
@@ -283,3 +280,6 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 29/12/2026 | P3 | Lo script dei donatori è in `scripts\`. Prova a mano superata (riferita dall'utente): P3 **Fatto**. Verifica non rieseguita dopo (solo script Python e documentazione) | `feat(anagrafica): aggiunge la ricerca dei donatori` |
 | 29/12/2026 | P4 | Scheda in lettura (DFE-80) con il caso di integrazione; periodi, donazioni, consensi e avvisi inventati nello script dei donatori. `scripts\verifica.ps1` passa (637 test), `scripts\integrazione.ps1` passa (40 prove). Rilettura con un modello più potente fatta. DFE-89 confermata: si corregge il backend (R-9); manca la prova a mano | `feat(anagrafica): aggiunge la scheda del donatore in lettura` e `chore(scripts): aggiunge la storia ai donatori di prova` |
 | 29/12/2026 | P4 | Dalla prova a mano (DFE-90): indisponibilità personale dentro «Stato» e data di oggi nella barra in fondo. `scripts\verifica.ps1` passa (641 test); integrazione non rieseguita (cambia solo l'interfaccia, e l'aspettativa sul non attivo va prima adeguata a R-9) | `feat(anagrafica): aggiunge la scheda del donatore in lettura` |
+| 29/12/2026 | P4 | Adeguamento a R-9: ai non attivi la scheda non mostra «Prima data utile» né «Idoneo oggi». `scripts\verifica.ps1` passa (641 test), `scripts\integrazione.ps1` passa (40 prove). Mancano R-10 e la prova a mano | `feat(anagrafica): aggiunge la scheda del donatore in lettura` |
+| 29/12/2026 | P4 | Adeguamento a R-10: data utile da oggi e «fino al» sul giorno del Server. `scripts\verifica.ps1` passa (642 test), `scripts\integrazione.ps1` passa (40 prove). Manca la prova a mano | `feat(anagrafica): aggiunge la scheda del donatore in lettura` |
+| 29/12/2026 | P4 | Prova a mano superata (riferita dall'utente): P4 **Fatto**. Solo documentazione, verifica non rieseguita | `feat(anagrafica): aggiunge la scheda del donatore in lettura` |

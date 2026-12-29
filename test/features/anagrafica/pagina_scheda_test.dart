@@ -323,17 +323,48 @@ void main() {
       );
     });
 
-    testWidgets('un non attivo lontano: solo stato e motivo', (tester) async {
+    testWidgets('«fino al» e «in corso» seguono il giorno del Server', (
+      tester,
+    ) async {
+      await _apri(tester, [
+        _con({
+          'oggi': '1990-06-01',
+          'periodi': [
+            periodoJson(
+              categoria: 'PERSONALE',
+              dal: '1990-01-01',
+              al: '1990-12-31',
+            ),
+          ],
+        }),
+      ]);
+
+      expect(
+        _campo(tester, 'Stato'),
+        'Attivo, non disponibile fino al 31/12/1990',
+      );
+      expect(find.text('in corso'), findsOneWidget);
+    });
+
+    testWidgets('un non attivo: solo stato e motivo, senza date né idoneità', (
+      tester,
+    ) async {
       await _apri(tester, [
         _con({
           'stato': 'NON_ATTIVO',
           'stato_mostrato': 'NON_ATTIVO',
           'motivo_non_attivo': 'NON_VIENE_PIU',
           'periodi': [periodoJson(categoria: 'PERSONALE', al: '2998-05-04')],
+          'prima_data_utile': null,
+          'motivo_nessuna_data': 'NON_ATTIVO',
+          'idoneo_oggi': null,
+          'ferma_oggi': <String>[],
         }),
       ]);
 
       expect(_campo(tester, 'Stato'), 'Non attivo: Non viene più');
+      expect(find.textContaining('Prima data utile'), findsNothing);
+      expect(find.textContaining('Idoneo oggi'), findsNothing);
     });
   });
 
@@ -375,11 +406,7 @@ void main() {
   group('prima data utile', () {
     const etichetta = 'Prima data utile (sangue intero)';
     final casi = <String, (String?, String?, String)>{
-      'una data, anche passata': (
-        '2020-01-02',
-        null,
-        '02/01/2020 (può essere già passata)',
-      ),
+      'una data': ('2027-04-02', null, '02/04/2027'),
       'oltre l\'età': (null, 'ETA', 'Nessuna: oltre il limite di età'),
       'senza nascita': (
         null,

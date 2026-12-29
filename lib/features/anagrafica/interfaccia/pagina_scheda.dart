@@ -104,7 +104,7 @@ class PaginaScheda extends ConsumerWidget {
             _Recapiti(scheda),
             _DatiSanitari(scheda),
             _Consensi(scheda.consensi),
-            _Periodi(scheda.periodi),
+            _Periodi(scheda.periodi, scheda.oggi),
             _Donazioni(scheda.donazioni),
             _Avvisi(scheda.segnalazioni),
           ],
@@ -114,21 +114,20 @@ class PaginaScheda extends ConsumerWidget {
   }
 }
 
-/// «Oggi» per il PC: serve a dire fino a quando dura un periodo in corso. Lo
-/// stato e l'idoneità li calcola il Server.
-Giorno _oggi() => Giorno.daData(DateTime.now());
-
 class _Intestazione extends StatelessWidget {
   const _Intestazione(this.scheda);
 
   final Scheda scheda;
 
+  /// Di un non attivo restano solo stato e motivo: niente indisponibilità,
+  /// prima data utile né idoneità (DFE-89).
+  bool get _nonAttivo => scheda.statoMostrato == 'NON_ATTIVO';
+
   /// Lo stato mostrato e, con un periodo personale in corso, fino a quando il
-  /// donatore non è disponibile (Requisiti 4.4, DFE-90). Di un non attivo
-  /// restano solo stato e motivo (DFE-89).
+  /// donatore non è disponibile (Requisiti 4.4, DFE-90).
   String _stato(Giorno oggi) {
     final stato = _statoMostrato(oggi);
-    final personale = scheda.statoMostrato == 'NON_ATTIVO'
+    final personale = _nonAttivo
         ? null
         : fineNonDisponibilita(scheda.periodi, 'PERSONALE', oggi);
     return personale == null
@@ -153,7 +152,7 @@ class _Intestazione extends StatelessWidget {
     final data = scheda.primaDataUtile;
     return data == null
         ? testoNessunaData(scheda.motivoNessunaData)
-        : '${testoGiorno(data)} (può essere già passata)';
+        : testoGiorno(data);
   }
 
   String _idoneoOggi() => switch (scheda.idoneoOggi) {
@@ -204,9 +203,11 @@ class _Intestazione extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 8),
-        _Campo('Stato', _stato(_oggi())),
-        _Campo('Prima data utile (sangue intero)', _primaData()),
-        _Campo('Idoneo oggi (sangue intero)', _idoneoOggi()),
+        _Campo('Stato', _stato(scheda.oggi)),
+        if (!_nonAttivo) ...[
+          _Campo('Prima data utile (sangue intero)', _primaData()),
+          _Campo('Idoneo oggi (sangue intero)', _idoneoOggi()),
+        ],
       ],
     );
   }
@@ -358,13 +359,15 @@ class _Consensi extends StatelessWidget {
 }
 
 class _Periodi extends StatelessWidget {
-  const _Periodi(this.periodi);
+  const _Periodi(this.periodi, this.oggi);
 
   final List<PeriodoScheda> periodi;
 
+  /// Il giorno del Server: dice quali periodi sono in corso.
+  final Giorno oggi;
+
   @override
   Widget build(BuildContext context) {
-    final oggi = _oggi();
     return _Sezione('Periodi di non disponibilità', [
       if (periodi.isEmpty)
         const Text('Nessun periodo registrato.')

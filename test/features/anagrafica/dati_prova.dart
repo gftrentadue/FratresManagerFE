@@ -70,6 +70,7 @@ Map<String, Object?> schedaJson({
   'eta_fertile_da_verificare': false,
   'segno_65_anni': false,
   'data_nascita_mancante': false,
+  'oggi': '2027-03-12',
   'prima_data_utile': '2027-03-12',
   'motivo_nessuna_data': null,
   'idoneo_oggi': true,

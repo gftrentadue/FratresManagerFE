@@ -112,6 +112,9 @@ void proveScheda() {
       expect(scheda.statoMostrato, 'SOSPESO');
       expect(scheda.idoneoOggi, isFalse);
       expect(scheda.fermaOggi, ['PERIODO']);
+      // La prima data utile parte da oggi: è il giorno dopo il periodo (R-10).
+      expect(scheda.oggi, fra(0));
+      expect(scheda.primaDataUtile, fra(11));
       expect(scheda.anonimizzata, isFalse);
 
       final periodo = scheda.periodi.single;
@@ -134,26 +137,22 @@ void proveScheda() {
       expect(scheda.segnalazioni, isEmpty);
     });
 
-    // Il calcolo dell'idoneità del Server non guarda lo stato (DFE-89).
-    test(
-      'non attivo: stato e motivo; l\'idoneità resta quella del calcolo',
-      () async {
-        final nuovo = await crea(12, 'Nonattiva', {
-          'data_nascita': '1990-04-09',
-        });
-        await scrivi('PATCH', '/donatori/${nuovo.id}', {
-          'stato': 'NON_ATTIVO',
-          'motivo_non_attivo': 'NON_VIENE_PIU',
-        }, versione: nuovo.versione);
+    test('non attivo: stato e motivo, senza idoneità né date (R-9)', () async {
+      final nuovo = await crea(12, 'Nonattiva', {'data_nascita': '1990-04-09'});
+      await scrivi('PATCH', '/donatori/${nuovo.id}', {
+        'stato': 'NON_ATTIVO',
+        'motivo_non_attivo': 'NON_VIENE_PIU',
+      }, versione: nuovo.versione);
 
-        final scheda = await admin.donatori.scheda(nuovo.id);
+      final scheda = await admin.donatori.scheda(nuovo.id);
 
-        expect(scheda.statoMostrato, 'NON_ATTIVO');
-        expect(scheda.motivoNonAttivo, 'NON_VIENE_PIU');
-        expect(scheda.idoneoOggi, isTrue);
-        expect(scheda.primaDataUtile, isNotNull);
-      },
-    );
+      expect(scheda.statoMostrato, 'NON_ATTIVO');
+      expect(scheda.motivoNonAttivo, 'NON_VIENE_PIU');
+      expect(scheda.idoneoOggi, isNull);
+      expect(scheda.fermaOggi, isEmpty);
+      expect(scheda.primaDataUtile, isNull);
+      expect(scheda.motivoNessunaData, 'NON_ATTIVO');
+    });
 
     test('unita in un\'altra: SCHEDA_UNITA con la scheda che resta', () async {
       final resta = await crea(13, 'Resta');
