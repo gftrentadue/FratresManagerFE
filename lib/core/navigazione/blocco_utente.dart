@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/accesso/dati/servizio_accesso.dart';
 import '../api/provider_api.dart';
 import 'conferma_chiusura.dart';
+import 'modulo_aperto.dart';
 
 /// Chi è collegato e il pulsante «Esci» (DFE-41, DFE-51). Sta in fondo al
 /// menu laterale, o nella pagina di chi non ha funzioni.
@@ -13,12 +14,24 @@ class BloccoUtente extends ConsumerWidget {
   const BloccoUtente({super.key});
 
   Future<void> _esci(BuildContext context, WidgetRef ref) async {
-    final procedi = await confermaSeScritturaInCorso(
-      scritture: ref.read(scrittureInCorsoProvider),
-      contesto: context,
-      uscita: true,
-    );
-    if (procedi) await ref.read(servizioAccessoProvider.notifier).esci();
+    final scritture = ref.read(scrittureInCorsoProvider);
+    // Una domanda sola: con una scrittura in volo vale quella (DFE-42),
+    // altrimenti quella sui dati non salvati (DFE-81). Si chiede prima di
+    // chiudere la sessione: dopo, la pagina se ne va senza domande.
+    final procedi = scritture.ciSono
+        ? await confermaSeScritturaInCorso(
+            scritture: scritture,
+            contesto: context,
+            uscita: true,
+          )
+        : await confermaAbbandono(
+            modulo: ref.read(moduloApertoProvider),
+            contesto: context,
+            uscita: Uscita.utente,
+          );
+    if (procedi && context.mounted) {
+      await ref.read(servizioAccessoProvider.notifier).esci();
+    }
   }
 
   @override

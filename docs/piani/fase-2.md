@@ -6,10 +6,10 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P5 – Inserimento (**Da fare**). P1, P2, P3 e P4 sono **Fatto**.
-- Prossima azione: il codice di P5 (DFE-81, DFE-83, DFE-84), leggendo le note di P2 e di P5.
-- In attesa dell'utente: il commit di P4 e il via libera al codice di P5, con la conferma sulle
-  date a una cifra (note di P2).
+- Passo corrente: P5 – Inserimento (**In corso**: codice e prove fatti, manca la prova a mano).
+  P1, P2, P3 e P4 sono **Fatto**.
+- Prossima azione: la prova a mano di P5 (note di P5); poi P6.
+- In attesa dell'utente: la prova a mano e il commit di P5.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -76,13 +76,15 @@ di P9 e P10.
 | DFE-81 | Come si inserisce e si modifica | Scheda in lettura; ogni sezione ha «Modifica», che apre una finestra con i soli suoi campi e invia solo quelli cambiati. «Nuovo donatore»: una pagina con gli stessi gruppi, obbligatori solo cognome, nome e codice fiscale; dopo «Crea» si apre la scheda con «Matricola assegnata: N». Lasciando la pagina (menu, «Indietro», «Esci», la «X») con dati scritti o una creazione dall'esito incerto si chiede conferma. Errori dei campi come DFE-73. Alt.: un modulo unico per tutta la scheda con «Salva» (più rapido per correggere molte cose, ma si modifica per sbaglio); inserimento con soli tre campi e il resto dopo; «Nuovo donatore» in una finestra, come in FE-1 (non si può uscire per sbaglio, ma a 150 % è stretta) | Confermata (28/12/2026) | RF-02, RF-39, 7.3 |
 | DFE-82 | Stato, età fertile e segni di controllo | Azioni a parte, mai effetto di un'altra modifica: **«Cambia stato»** (NON_ATTIVO chiede il motivo e conferma, avvisando che una prenotazione aperta si annulla); **«Verifica età fertile»** Sì/No, solo per le donne, con la data dell'ultima verifica; **«Togli il segno»** su «telefono da verificare» e «da rivedere», con conferma. Alt.: campi del modulo di modifica (una conferma dell'età fertile potrebbe partire senza che l'operatore l'abbia chiesta) | Confermata (28/12/2026) | RF-03, 6.2, 5.2 |
 | DFE-83 | Codice fiscale e doppioni | Il client toglie gli spazi, mette le maiuscole e controlla 16 lettere o cifre; il carattere di controllo lo verifica il Server, di cui si mostra il messaggio. `CODICE_FISCALE_GIA_PRESENTE` e `SCHEDA_UNITA` offrono «Apri la scheda». Nessun avviso su nomi uguali. Alt.: verificare il carattere di controllo anche nel client (la regola esisterebbe due volte) | Confermata (28/12/2026) | RF-02, 6.15 |
-| DFE-84 | Date, comuni e giorni preferiti | Date scritte a tastiera `gg/mm/aaaa`, con un pulsante calendario. Comune di nascita scelto da elenco scrivendo 2 lettere (si salva il codice); se c'è solo il testo di Access si mostra e resta finché non si sceglie. Comune di residenza: testo libero con gli stessi suggerimenti. Giorni preferiti: 7 caselle e «Solo weekend», «Venerdì–domenica», «Tutti». Alt.: date solo dal calendario (lento per una nascita); residenza solo da elenco (rifiuterebbe frazioni e testi già presenti) | Confermata (28/12/2026) | 5.2, 6.5 |
+| DFE-84 | Date, comuni e giorni preferiti | Date scritte a tastiera `gg/mm/aaaa` (giorno e mese anche di una cifra, `5/2/1980`; anno sempre di quattro), con un pulsante calendario. Comune di nascita scelto da elenco scrivendo 2 lettere (si salva il codice); se c'è solo il testo di Access si mostra e resta finché non si sceglie. Comune di residenza: testo libero con gli stessi suggerimenti. Giorni preferiti: 7 caselle e «Solo weekend», «Venerdì–domenica», «Tutti». Alt.: date solo dal calendario (lento per una nascita); residenza solo da elenco (rifiuterebbe frazioni e testi già presenti) | Confermata (28/12/2026) | 5.2, 6.5 |
 | DFE-85 | Consensi | Griglia fissa: WhatsApp ed email per Prenotazioni, Generali, Donazioni, Assemblea; una riga assente è «Non raccolto». Si tocca una casella: stato (Sì o No; «Non raccolto» solo se il consenso esiste già), data vuota con pulsante «Oggi», modo (accettazione, telefonata, modulo; «migrazione» si vede e non si sceglie). Alt.: data di oggi già scritta (registrerebbe una data mai controllata); elenco dei soli consensi registrati. La «data del consenso privacy» si mostra con i recapiti finché C.7 non è decisa | Confermata (28/12/2026) | 5.7, C.7 |
 | DFE-86 | Periodi e donazioni | Due elenchi nella scheda con «Aggiungi»; riga → finestra per correggere o cancellare (conferma). Periodi: motivo senza quelli automatici (uno già presente resta), con accanto la durata proposta; la fine si può lasciare vuota e la calcola il Server, ed è obbligatoria se il motivo non ha durata; in modifica «Calcola la fine dalla durata del motivo» è una scelta esplicita. Donazioni: nota obbligatoria (500 caratteri), si propongono solo tipi e strutture attivi, i vecchi restano leggibili; le non conteggiate sono segnate. Alt.: modifica in riga | Confermata (28/12/2026) | RF-23, RF-31, 6.4, 6.16 |
 | DFE-87 | Unione, cancellazione e anonimizzazione: da dove partono e chi le vede | Dalla scheda. «Unisci con un'altra scheda» cerca la seconda e apre il confronto. «Cancella» e «Anonimizza» per L1 e AMM; L2 li vede spenti con la ragione (DFE-55). Una scheda anonimizzata è tutta in sola lettura. Con una prenotazione aperta si mostra il messaggio del Server: se è da contattare o confermata si può prima passare la scheda a NON_ATTIVO, che la annulla (DFE-82); una di chi è già presente si chiude in giornata. Alt.: voce di menu «Schede doppie»; nascondere le azioni a L2 | Confermata (28/12/2026) | RF-33, RF-43, 7.7 |
 | DFE-88 | Prove e ordine del lavoro | Come FE-1: prove automatiche per passo (modelli, repository sul Server finto, azioni per ruolo, 150 % in 1280×720), casi di integrazione nel passo che li rende possibili, rilettura con un modello più potente a fine passo, passi P2 … P11 con un commit ciascuno. Prova a mano **alla fine di ogni passo che ha schermate**; se non è possibile vale DFE-44. Alt.: prove a mano tutte insieme prima della chiusura | Confermata (28/12/2026) | DFE-11, DFE-18, DFE-44 |
 | DFE-89 | «Idoneo oggi» e «prima data utile» di un donatore non attivo | Si corregge il backend (R-9): per un non attivo la scheda non presenta né l'una né l'altra, restano stato e motivo. Il Server li calcola senza guardare lo stato, mentre tra le giornate utili un non attivo non ne ha nessuna (D-301, D-302). Alt.: nasconderli solo nel client; lasciarli come li dà il Server | Confermata (29/12/2026) | 5.2, 6.5, DFE-80 |
 | DFE-90 | Quale data utile mostra la scheda, e dove sta l'indisponibilità personale (dalla prova a mano di P4) | La prima data utile **da oggi in poi**, calcolata dal Server solo per la scheda, senza «può essere già passata»; «non disponibile fino al» dentro «Stato», senza la riga «Disponibilità». Oggi la data è quella della regola, anche passata e anche prima di un periodo in corso. La data richiede il backend (R-10) e rivede D-293; l'elenco da contattare continua a usare quella di oggi. Alt.: lasciare tutto, con un'etichetta più chiara; non mostrare le date passate. La data di oggi (del PC) sta nella barra in fondo, su tutte le schermate (chiesto dall'utente) | Confermata (29/12/2026) | 6.5, D-293, DFE-35, DFE-80 |
+| DFE-91 | Che cosa mostra «Età fertile» in «Nuovo donatore», perché sia allineata a ciò che salva il Server (il backend non cambia) | Il campo c'è solo con sesso F, con un messaggio sempre visibile sotto. **Meno di 48 anni:** mostra «Sì», senza voce vuota, con «Consigliato: SÌ (meno di 48 anni).»; il «Sì» non si invia (il Server lo mette senza data di verifica), si invia solo il «No». **48 anni compiuti o più:** vuoto, con «Da verificare alla prima occasione.». **Senza data di nascita:** vuoto, con «Manca la data di nascita: da verificare alla prima occasione.». Dopo una scelta che si invia il messaggio è «Risulterà verificata oggi». Gli anni si contano come nel Server (29 febbraio → 1° marzo). Alt.: info-button con tooltip; inviare anche il «Sì» scelto di nuovo (registra una verifica); «Sì (automatico)» come voce vuota | Confermata (29/12/2026) | 6.2, Requisiti 4.3, D-209, D-236 |
+| DFE-92 | La «X» senza collegamento con dati scritti in un modulo | Come DFE-69, che però è stata decisa per una scrittura in corso: la «X» e Alt+F4 chiudono subito e i dati scritti si perdono. Alt.: la domanda sopra la copertura «Non collegato» (tocca la struttura del guscio) | Confermata (29/12/2026) | DFE-69, DFE-81 |
 
 ## Passi
 
@@ -110,8 +112,8 @@ di P9 e P10.
   elenchi non hanno ancora una schermata: li coprono le prove automatiche e di integrazione. Il campo
   data è `CampoData`, e il valore si legge con
   `leggiGiornoScritto` dopo aver convalidato il `Form` (un testo sbagliato solleva `FormatException`,
-  non vale «vuoto»). Da confermare entro P5: il campo accetta anche giorno e mese di una cifra
-  (`5/2/1980`), che DFE-84 non dice.
+  non vale «vuoto»). Giorno e mese di una cifra (`5/2/1980`) sono ammessi: confermato il
+  29/12/2026 e scritto in DFE-84.
 
 ### P3 – Ricerca
 - Stato: Fatto (29/12/2026)
@@ -160,15 +162,46 @@ di P9 e P10.
     solo con i test.
 
 ### P5 – Inserimento
-- Stato: Da fare
+- Stato: In corso (29/12/2026): manca la prova a mano
 - Specifiche: 5.2, 6.15, 7.3
-- Cosa: «Nuovo donatore» (DFE-81, DFE-83, DFE-84).
+- Cosa: «Nuovo donatore» (DFE-81, DFE-83, DFE-84, DFE-91, DFE-92).
 - File: `lib/features/anagrafica/`, `test/`, `test_integrazione/casi/`.
 - Fatto quando: test su obbligatori, corpo senza i campi vuoti, matricola letta dalla risposta,
   codice fiscale già presente con «Apri la scheda», «Riprova» con la stessa operazione, 150 %;
   `verifica` e `integrazione` passano; rilettura; prova a mano.
-- Note per riprendere: la matricola sta in `RispostaScrittura.dati`. `eta_fertile` non si invia se
-  l'operatore non l'ha scelta (vale il «sì» automatico, senza data).
+- Note per riprendere: la pagina è `PaginaNuovoDonatore`, il corpo si compone in
+  `corpoNuovoDonatore` (senza i campi vuoti), la matricola sta in `RispostaScrittura.dati`.
+  `eta_fertile` non si invia se l'operatore non l'ha scelta; sotto i 48 anni il «Sì» non si invia
+  mai (lo mette il Server, senza data), il «No» sì (DFE-91, `etaFertileDaInviare`). La soglia è
+  scritta anche nel client (`etaLimiteFertile`): se cambia nel backend va cambiata qui.
+  - La conferma all'uscita è in `core/navigazione`: chi ha un modulo si registra in `ModuloAperto`
+    e menu e «Indietro» (`onExit` della rotta), «Esci» e «X» passano da `confermaAbbandono`.
+  - `CampoComune` (nascita: scelta obbligatoria dall'elenco; residenza: testo libero) e
+    `CampoGiorniPreferiti` servono anche alle finestre di P6.
+  - Scelte di dettaglio che DFE-81, DFE-83 e DFE-84 non fissano, segnalate all'utente: nell'email
+    il client controlla solo la chiocciola, come il Server; sotto il comune scelto c'è il codice
+    catastale; giorni preferiti tutti o nessuno non si inviano; «Età fertile» c'è solo con sesso F
+    (che cosa mostra: DFE-91); durante l'invio menu e «Indietro» non fanno niente; anche
+    «Apri la scheda» chiede conferma; cognome e nome usano il controllo dei nomi delle utenze
+    (stessa regola del Server per i donatori).
+  - Limite di DFE-81: senza collegamento la «X» chiude subito anche con dati scritti (DFE-92).
+  - Prova a mano, con dati inventati: «Crea» a modulo vuoto (tre errori); con qualcosa scritto,
+    menu, «Indietro», «Esci» e «X» chiedono, e «Resta» tiene i dati; inserimento con tutti i campi
+    (codice `ZZZAAA80A01Z901I`), comune di nascita scritto e scelto anche da tastiera, data dal
+    calendario; scheda con «Matricola assegnata: N»; stesso codice di nuovo: messaggio e «Apri la
+    scheda»; secondo inserimento (`ZZZAAA80A01Z902N`) con i soli obbligatori, a 150 %.
+    Per DFE-91: scegliendo «Femmina» e cambiando la data di nascita (nessuna, sotto i 48 anni, 48 o
+    più) cambiano il campo e il messaggio; con «Maschio» il campo non c'è. Il codice `…901I` si
+    inserisce con una donna sotto i 48 anni (scheda: «Sì», senza data di verifica); una di 48 o più
+    con `ZZZAAA80A01Z903P` e una senza data con `ZZZAAA80A01Z904R` (scheda: promemoria «età fertile
+    da verificare»).
+  - Esito parziale (riferito dall'utente il 29/12/2026): superate le prove di «Crea» a modulo
+    vuoto, della conferma all'uscita, del campo «Età fertile» e del secondo inserimento a 150 %.
+    Restano l'inserimento completo, il codice già presente e le due donne senza «Sì».
+  - In `fratres_dev` non ci sono i comuni veri (arrivano con la migrazione): lo script dei donatori
+    ora vi mette quelli inventati `X001` … `X006` («Borgo di Prova», «Borgo Sintetico», «Città
+    Esempio», «Sant'Esempio di Prova» e due «Castro di Prova»). Corretto l'errore del campo quando
+    nessun comune si trova o l'elenco non risponde: dice di correggere o lasciare vuoto.
 
 ### P6 – Modifica, stato e segni
 - Stato: Da fare
@@ -183,7 +216,8 @@ di P9 e P10.
   benemerenze): lì il messaggio «La scheda era cambiata» (DFE-75) sarebbe falso. Si rilegge sempre.
   A `InvioScrittura` vanno passati in `codiciDiConflitto`: `DONATORE_NON_TROVATO`, `SCHEDA_UNITA`,
   `SCHEDA_ANONIMIZZATA`, `PERIODO_NON_TROVATO`, `DONAZIONE_NON_TROVATA`, `CONSENSO_NON_TROVATO`
-  (vale anche per P7 e P8).
+  (vale anche per P7 e P8). `etaFertileDaInviare` (DFE-91) vale solo per l'inserimento: in
+  «Verifica età fertile» (DFE-82) anche il «Sì» si invia, perché lì la verifica è voluta.
 
 ### P7 – Consensi e periodi
 - Stato: Da fare
@@ -283,3 +317,8 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 29/12/2026 | P4 | Adeguamento a R-9: ai non attivi la scheda non mostra «Prima data utile» né «Idoneo oggi». `scripts\verifica.ps1` passa (641 test), `scripts\integrazione.ps1` passa (40 prove). Mancano R-10 e la prova a mano | `feat(anagrafica): aggiunge la scheda del donatore in lettura` |
 | 29/12/2026 | P4 | Adeguamento a R-10: data utile da oggi e «fino al» sul giorno del Server. `scripts\verifica.ps1` passa (642 test), `scripts\integrazione.ps1` passa (40 prove). Manca la prova a mano | `feat(anagrafica): aggiunge la scheda del donatore in lettura` |
 | 29/12/2026 | P4 | Prova a mano superata (riferita dall'utente): P4 **Fatto**. Solo documentazione, verifica non rieseguita | `feat(anagrafica): aggiunge la scheda del donatore in lettura` |
+| 29/12/2026 | P5 | Pagina «Nuovo donatore» (DFE-81, DFE-83, DFE-84) con la conferma all'uscita e il caso di integrazione. `scripts\verifica.ps1` passa (673 test), `scripts\integrazione.ps1` passa (45 prove). Rilettura con un modello più potente fatta e corretta. Manca la prova a mano | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
+| 29/12/2026 | P5 | DFE-84 precisata (giorno e mese di una cifra); DFE-91 (voce vuota di «Età fertile») e DFE-92 («X» senza collegamento) in proposta. Solo documentazione, verifica non rieseguita | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
+| 29/12/2026 | P5 | Confermate DFE-92 e DFE-91, quest'ultima con i messaggi dell'utente; codice di DFE-91 da scrivere. Solo documentazione, verifica non rieseguita | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
+| 29/12/2026 | P5 | DFE-91 sviluppata; DFE-92 già nel codice, ora fissata da una prova. `scripts\verifica.ps1` passa (683 test), `scripts\integrazione.ps1` passa (46 prove, con il limite dei 48 anni sul Server vero). Rilettura con un modello più potente fatta e corretta. Manca la prova a mano | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
+| 29/12/2026 | P5 | Dalla prova a mano: errore del comune di nascita che dice come andare avanti, e comuni inventati in `fratres_dev` con lo script dei donatori. `scripts\verifica.ps1` passa (685 test); integrazione non rieseguita (cambiano l'interfaccia e lo script). Prova a mano da completare | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |

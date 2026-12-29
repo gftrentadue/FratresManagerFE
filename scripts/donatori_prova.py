@@ -151,6 +151,18 @@ def schede() -> list[tuple[dict[str, object], str | None]]:
     return casi
 
 
+# I comuni inventati delle prove di integrazione (README del backend): quelli veri arrivano
+# con la migrazione. Gli ultimi due sono omonimi.
+COMUNI = {
+    "X001": "Borgo di Prova",
+    "X002": "Borgo Sintetico",
+    "X003": "Città Esempio",
+    "X004": "Sant'Esempio di Prova",
+    "X005": "Castro di Prova",
+    "X006": "Castro di Prova",
+}
+
+
 def storia(db: Session, chi: Chiamante) -> list[str]:
     """Dà a poche schede inventate periodi, donazioni, consensi, avvisi e segni di controllo.
     Aggiunge solo ciò che manca; restituisce che cosa ha aggiunto."""
@@ -172,10 +184,11 @@ def storia(db: Session, chi: Chiamante) -> list[str]:
 
     giulia, nicolo, anselmo, berenice, piero = (scheda_di_prova(i) for i in range(5))
 
-    if db.get(Comune, "X001") is None:
-        db.add(Comune(codice_catastale="X001", nome="Borgo di Prova"))
-        db.flush()
-        aggiunte.append("comune X001")
+    for codice, nome in COMUNI.items():
+        if db.get(Comune, codice) is None:
+            db.add(Comune(codice_catastale=codice, nome=nome))
+            db.flush()
+            aggiunte.append(f"comune {codice}")
     if giulia is not None and giulia.luogo_nascita_codice is None:
         giulia.luogo_nascita_codice = "X001"
         aggiunte.append("luogo di nascita")

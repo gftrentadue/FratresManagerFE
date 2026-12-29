@@ -13,6 +13,7 @@ import 'core/connessione/servizio_connessione.dart';
 import 'core/connessione/stato_connessione.dart';
 import 'core/navigazione/conferma_chiusura.dart';
 import 'core/navigazione/guscio_app.dart';
+import 'core/navigazione/modulo_aperto.dart';
 import 'core/navigazione/pagine.dart';
 import 'core/navigazione/voci_menu.dart';
 import 'core/scala/scorciatoie_scala.dart';
@@ -25,7 +26,7 @@ import 'features/accesso/interfaccia/schermata_login.dart';
 import 'features/accesso/interfaccia/schermata_primo_accesso.dart';
 import 'features/anagrafica/interfaccia/conserva_ricerca.dart';
 import 'features/anagrafica/interfaccia/pagina_donatori.dart';
-import 'features/anagrafica/interfaccia/pagina_provvisoria.dart';
+import 'features/anagrafica/interfaccia/pagina_nuovo_donatore.dart';
 import 'features/anagrafica/interfaccia/pagina_scheda.dart';
 import 'features/dispositivi/interfaccia/pagina_dispositivi.dart';
 import 'features/registro/dominio/filtri_registro.dart';
@@ -96,16 +97,36 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'nuovo',
-                builder: (context, stato) =>
-                    const PaginaProvvisoria(titolo: 'Nuovo donatore'),
+                builder: (context, stato) => const PaginaNuovoDonatore(),
+                // Menu, «Indietro» e «Apri la scheda»: con dati scritti si
+                // chiede (DFE-81). A sessione finita si va e basta.
+                onExit: (context, stato) {
+                  if (ref.read(sessioneProvider) == null) return true;
+                  final procedi = confermaAbbandono(
+                    modulo: ref.read(moduloApertoProvider),
+                    contesto: context,
+                    uscita: Uscita.pagina,
+                  );
+                  if (procedi is bool) return procedi;
+                  // La sessione può finire con la domanda aperta.
+                  return procedi.then(
+                    (si) => si && ref.read(sessioneProvider) != null,
+                  );
+                },
               ),
               GoRoute(
                 path: ':id',
                 builder: (context, stato) {
                   final id = stato.pathParameters['id']!;
+                  // Solo dopo un inserimento: la matricola appena assegnata.
+                  final extra = stato.extra;
                   // La chiave fa ripartire la pagina con un altro donatore
                   // («Apri la scheda» di una scheda unita).
-                  return PaginaScheda(key: ValueKey(id), id: id);
+                  return PaginaScheda(
+                    key: ValueKey(id),
+                    id: id,
+                    matricolaAssegnata: extra is int ? extra : null,
+                  );
                 },
               ),
             ],
@@ -204,23 +225,32 @@ class _StatoApp extends ConsumerState<App> {
           .uscitaPerChiusura(collegato: false);
       return AppExitResponse.exit;
     }
-    // Con una scrittura in volo si chiede conferma (DFE-42). Una sola domanda
-    // alla volta: un secondo clic sulla «X» non ne apre un'altra.
+    // Con una scrittura in volo si chiede conferma (DFE-42), altrimenti con
+    // dati non salvati (DFE-81). Una sola domanda alla volta: un secondo clic
+    // sulla «X» non ne apre un'altra.
     if (_chiedeConferma) return AppExitResponse.cancel;
     _chiedeConferma = true;
     final bool procedi;
     try {
-      procedi = await confermaSeScritturaInCorso(
-        scritture: ref.read(scrittureInCorsoProvider),
-        contesto: ref
-            .read(routerProvider)
-            .routerDelegate
-            .navigatorKey
-            .currentState
-            ?.overlay
-            ?.context,
-        uscita: false,
-      );
+      final scritture = ref.read(scrittureInCorsoProvider);
+      final contesto = ref
+          .read(routerProvider)
+          .routerDelegate
+          .navigatorKey
+          .currentState
+          ?.overlay
+          ?.context;
+      procedi = scritture.ciSono
+          ? await confermaSeScritturaInCorso(
+              scritture: scritture,
+              contesto: contesto,
+              uscita: false,
+            )
+          : await confermaAbbandono(
+              modulo: ref.read(moduloApertoProvider),
+              contesto: contesto,
+              uscita: Uscita.app,
+            );
     } finally {
       _chiedeConferma = false;
     }

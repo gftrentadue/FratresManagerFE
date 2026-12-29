@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fratres_manager/core/api/client_api.dart';
 import 'package:fratres_manager/core/api/errore_api.dart';
+import 'package:fratres_manager/core/api/servizio_scrittura.dart';
 import 'package:fratres_manager/features/anagrafica/dati/repository_donatori.dart';
 
 import '../../core/api/server_finto.dart';
@@ -16,7 +17,8 @@ void main() {
       sessioneNonValida: (_, _) {},
       adattatore: server,
     );
-    return (RepositoryDonatoriApi(client), server);
+    final scrittura = ServizioScrittura(client);
+    return (RepositoryDonatoriApi(client, scrittura), server);
   }
 
   test('cerca: il testo va nel parametro «cerca», com\'è scritto', () async {
@@ -60,5 +62,34 @@ void main() {
     ]);
 
     expect(repo.scheda('a'), throwsA(isA<ErroreRispostaNonValida>()));
+  });
+
+  test('crea: corpo com\'è, con operazione e ora, senza versione', () async {
+    final (repo, server) = repository([
+      Risponde.json({
+        'id': idDonatore(40),
+        'versione': 1,
+        'matricola': 40,
+      }, stato: 201),
+    ]);
+    final operazione = ServizioScrittura(
+      ClientApi(
+        indirizzo: Uri.parse('http://127.0.0.1:8000/api/v1'),
+        idDispositivo: '3f8a1c2e-5b7d-4e9a-8c10-2d6f4a9b1e73',
+        token: () => null,
+        sessioneNonValida: (_, _) {},
+      ),
+    ).nuovaOperazione();
+
+    final risposta = await repo.crea(operazione, {'cognome': 'Prova'});
+
+    final r = server.richieste.single;
+    expect(r.metodo, 'POST');
+    expect(r.uri.path, '/api/v1/donatori');
+    expect(r.intestazione('X-Operazione'), operazione.id);
+    final corpo = r.corpo! as Map<String, Object?>;
+    expect(corpo.keys.toSet(), {'cognome', 'ora_modifica'});
+    expect(risposta.id, idDonatore(40));
+    expect(risposta.dati['matricola'], 40);
   });
 }

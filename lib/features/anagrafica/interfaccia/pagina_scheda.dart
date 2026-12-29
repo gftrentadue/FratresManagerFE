@@ -19,9 +19,12 @@ const _vuoto = '—';
 /// La scheda di un donatore in sola lettura (DFE-80): una pagina che scorre,
 /// con l'intestazione e le sezioni.
 class PaginaScheda extends ConsumerWidget {
-  const PaginaScheda({super.key, required this.id});
+  const PaginaScheda({super.key, required this.id, this.matricolaAssegnata});
 
   final String id;
+
+  /// La matricola appena assegnata, arrivando da «Nuovo donatore» (DFE-81).
+  final int? matricolaAssegnata;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,6 +77,15 @@ class PaginaScheda extends ConsumerWidget {
             child: stato.inLettura ? const LinearProgressIndicator() : null,
           ),
           const SizedBox(height: 8),
+          // Subito, anche se la scheda non si è ancora letta: il numero va
+          // detto al donatore.
+          if (matricolaAssegnata case final matricola?) ...[
+            RiquadroMessaggio(
+              testo: 'Matricola assegnata: $matricola',
+              errore: false,
+            ),
+            const SizedBox(height: 8),
+          ],
           if (scheda == null)
             Text('Scheda del donatore', style: tema.textTheme.headlineSmall),
           if (errore != null) ...[

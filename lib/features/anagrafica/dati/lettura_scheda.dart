@@ -27,8 +27,17 @@ const _schedaSparita = {'SCHEDA_UNITA', 'DONATORE_NON_TROVATO'};
 
 /// L'identificativo della scheda che resta dopo un'unione, se [errore] è uno
 /// `SCHEDA_UNITA` e i dettagli si leggono; altrimenti `null`.
-String? idSchedaCheResta(ErroreApi? errore) {
-  if (errore is! ErroreServer || errore.codice != 'SCHEDA_UNITA') return null;
+String? idSchedaCheResta(ErroreApi? errore) =>
+    _idNeiDettagli(errore, 'SCHEDA_UNITA');
+
+/// L'identificativo della scheda che ha già il codice fiscale inviato, se
+/// [errore] è un `CODICE_FISCALE_GIA_PRESENTE` con i dettagli. Senza (il
+/// vincolo del database, due richieste insieme) resta solo il messaggio.
+String? idSchedaStessoCodice(ErroreApi? errore) =>
+    _idNeiDettagli(errore, 'CODICE_FISCALE_GIA_PRESENTE');
+
+String? _idNeiDettagli(ErroreApi? errore, String codice) {
+  if (errore is! ErroreServer || errore.codice != codice) return null;
   return switch (errore.dettagli) {
     [{'id': final String id}, ...] => id,
     _ => null,

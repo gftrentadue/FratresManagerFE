@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/client_api.dart';
+import '../../../core/api/operazione.dart';
 import '../../../core/api/provider_api.dart';
+import '../../../core/api/servizio_scrittura.dart';
 import '../dominio/ricerca.dart';
 import '../dominio/scheda.dart';
 
@@ -16,12 +18,31 @@ abstract interface class RepositoryDonatori {
   /// `GET /donatori/{id}`. Una scheda assorbita da un'unione risponde 404
   /// `SCHEDA_UNITA`, con la scheda che resta nei dettagli.
   Future<Scheda> scheda(String id);
+
+  /// `POST /donatori`, con i soli campi compilati. La risposta ha anche la
+  /// `matricola` assegnata.
+  Future<RispostaScrittura> crea(
+    Operazione operazione,
+    Map<String, Object?> campi,
+  );
 }
 
 class RepositoryDonatoriApi implements RepositoryDonatori {
-  RepositoryDonatoriApi(this._client);
+  RepositoryDonatoriApi(this._client, this._scrittura);
 
   final ClientApi _client;
+  final ServizioScrittura _scrittura;
+
+  @override
+  Future<RispostaScrittura> crea(
+    Operazione operazione,
+    Map<String, Object?> campi,
+  ) => _scrittura.esegui(
+    'POST',
+    '/donatori',
+    operazione: operazione,
+    corpo: campi,
+  );
 
   @override
   Future<RisultatiRicerca> cerca(String testo) => _client.chiedi(
@@ -40,5 +61,8 @@ class RepositoryDonatoriApi implements RepositoryDonatori {
 }
 
 final repositoryDonatoriProvider = Provider<RepositoryDonatori>(
-  (ref) => RepositoryDonatoriApi(ref.watch(clientApiProvider)),
+  (ref) => RepositoryDonatoriApi(
+    ref.watch(clientApiProvider),
+    ref.watch(servizioScritturaProvider),
+  ),
 );
