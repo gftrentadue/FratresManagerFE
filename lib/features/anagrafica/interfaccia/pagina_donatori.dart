@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/interfaccia/riquadro_messaggio.dart';
+import '../../../core/interfaccia/segno.dart';
 import '../../../core/interfaccia/testo_date.dart';
 import '../../../core/navigazione/voci_menu.dart';
 import '../dati/ricerca_donatori.dart';
@@ -279,7 +280,7 @@ class _RigaDonatore extends StatelessWidget {
                     child: Wrap(
                       spacing: 6,
                       runSpacing: 4,
-                      children: [for (final segno in segni) _Segno(segno)],
+                      children: [for (final segno in segni) Segno(segno)],
                     ),
                   ),
               ],
@@ -291,32 +292,6 @@ class _RigaDonatore extends StatelessWidget {
         ),
         const Divider(height: 1),
       ],
-    );
-  }
-}
-
-class _Segno extends StatelessWidget {
-  const _Segno(this.testo);
-
-  final String testo;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: tema.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          testo,
-          style: tema.textTheme.labelMedium?.copyWith(
-            color: tema.colorScheme.onSecondaryContainer,
-          ),
-        ),
-      ),
     );
   }
 }

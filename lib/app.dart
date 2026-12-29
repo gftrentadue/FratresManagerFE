@@ -26,6 +26,7 @@ import 'features/accesso/interfaccia/schermata_primo_accesso.dart';
 import 'features/anagrafica/interfaccia/conserva_ricerca.dart';
 import 'features/anagrafica/interfaccia/pagina_donatori.dart';
 import 'features/anagrafica/interfaccia/pagina_provvisoria.dart';
+import 'features/anagrafica/interfaccia/pagina_scheda.dart';
 import 'features/dispositivi/interfaccia/pagina_dispositivi.dart';
 import 'features/registro/dominio/filtri_registro.dart';
 import 'features/registro/interfaccia/pagina_registro.dart';
@@ -100,8 +101,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: ':id',
-                builder: (context, stato) =>
-                    const PaginaProvvisoria(titolo: 'Scheda del donatore'),
+                builder: (context, stato) {
+                  final id = stato.pathParameters['id']!;
+                  // La chiave fa ripartire la pagina con un altro donatore
+                  // («Apri la scheda» di una scheda unita).
+                  return PaginaScheda(key: ValueKey(id), id: id);
+                },
               ),
             ],
           ),

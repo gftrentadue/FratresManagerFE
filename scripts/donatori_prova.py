@@ -2,29 +2,48 @@
 
 Passano dalle stesse funzioni dell'API (controlli, matricola dal contatore, registro), quindi
 rispettano le regole del database e del Server. Si può rilanciare: le schede già presenti
-(stesso codice fiscale) non si ripetono né si riportano com'erano. Accetta solo il database
-locale «fratres_dev». Usa il codice del backend: si lancia con `scripts\\donatori_prova.ps1`.
+(stesso codice fiscale) non si ripetono né si riportano com'erano. A poche di loro aggiunge la
+storia (periodi, donazioni, consensi, avvisi), se non ce l'hanno: le date sono relative a oggi.
+Le sole cose scritte senza l'API sono il comune inventato, gli avvisi e i segni di controllo,
+che dall'API non si creano. Accetta solo il database locale «fratres_dev». Usa il codice del
+backend: si lancia con `scripts\\donatori_prova.ps1`.
 """
 
 import unicodedata
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from fratres.api.permessi import Chiamante
+from fratres.api.rotte.consensi import NuovoConsenso, inserisci_consenso
 from fratres.api.rotte.donatori import (
     ModificaDonatore,
     NuovoDonatore,
     inserisci_donatore,
     modifica_donatore,
 )
+from fratres.api.rotte.donazioni import NuovaDonazione, inserisci_donazione
+from fratres.api.rotte.periodi import NuovoPeriodo, inserisci_periodo
 from fratres.api.scrittura import Scrittura
-from fratres.db.modelli import Dispositivo, Donatore, Utente
+from fratres.db.modelli import (
+    CentroRaccolta,
+    Comune,
+    Consenso,
+    Dispositivo,
+    Donatore,
+    Donazione,
+    MotivoNonDisponibilita,
+    PeriodoNonDisponibilita,
+    Segnalazione,
+    TipoDonazione,
+    Utente,
+)
 from fratres.db.sessione import crea_engine
 from fratres.dominio.codice_fiscale import carattere_di_controllo, e_valido
+from fratres.dominio.tempo import oggi_italiano
 
 NOMI_M = (
     "Aldo Bruno Carlo Dario Elio Franco Gino Ivo Luca Marco Nino Oreste Piero Remo "
@@ -132,6 +151,184 @@ def schede() -> list[tuple[dict[str, object], str | None]]:
     return casi
 
 
+def storia(db: Session, chi: Chiamante) -> list[str]:
+    """Dà a poche schede inventate periodi, donazioni, consensi, avvisi e segni di controllo.
+    Aggiunge solo ciò che manca; restituisce che cosa ha aggiunto."""
+    ora = datetime.now(UTC)
+    oggi = oggi_italiano(ora)
+    aggiunte: list[str] = []
+
+    def scrittura() -> Scrittura:
+        return Scrittura(db, chi, ora, uuid.uuid4())
+
+    def scheda_di_prova(indice: int) -> Donatore | None:
+        """Solo per codice fiscale inventato: le altre schede non si toccano."""
+        codice = schede()[indice][0]["codice_fiscale"]
+        return db.scalars(
+            select(Donatore).where(
+                Donatore.codice_fiscale == codice, Donatore.eliminato_il.is_(None)
+            )
+        ).first()
+
+    giulia, nicolo, anselmo, berenice, piero = (scheda_di_prova(i) for i in range(5))
+
+    if db.get(Comune, "X001") is None:
+        db.add(Comune(codice_catastale="X001", nome="Borgo di Prova"))
+        db.flush()
+        aggiunte.append("comune X001")
+    if giulia is not None and giulia.luogo_nascita_codice is None:
+        giulia.luogo_nascita_codice = "X001"
+        aggiunte.append("luogo di nascita")
+    if piero is not None and piero.da_rivedere is None:
+        piero.da_rivedere = "Controllo di prova"
+        piero.telefono_da_verificare = True
+        aggiunte.append("segni di controllo")
+    db.flush()
+
+    def periodo(donatore: Donatore | None, categoria: str, dal: int, al: int) -> None:
+        if donatore is None:
+            return
+        in_corso = db.scalar(
+            select(PeriodoNonDisponibilita.id).where(
+                PeriodoNonDisponibilita.donatore_id == donatore.id,
+                PeriodoNonDisponibilita.eliminato_il.is_(None),
+                PeriodoNonDisponibilita.data_fine >= oggi,
+            )
+        )
+        if in_corso is not None:
+            return
+        motivo = db.scalars(
+            select(MotivoNonDisponibilita)
+            .where(
+                MotivoNonDisponibilita.categoria == categoria,
+                MotivoNonDisponibilita.automatico.is_(False),
+                MotivoNonDisponibilita.eliminato_il.is_(None),
+            )
+            .order_by(MotivoNonDisponibilita.descrizione)
+        ).first()
+        if motivo is None:
+            return
+        inserisci_periodo(
+            donatore.id,
+            NuovoPeriodo.model_validate(
+                {
+                    "motivo_id": motivo.id,
+                    "data_inizio": oggi + timedelta(days=dal),
+                    "data_fine": oggi + timedelta(days=al),
+                    "note": "Periodo inventato per le prove.",
+                    "ora_modifica": ora,
+                }
+            ),
+            scrittura(),
+        )
+        aggiunte.append(f"periodo {categoria.lower()}")
+
+    periodo(giulia, "SANITARIO", -10, 45)
+    periodo(nicolo, "PERSONALE", -3, 20)
+
+    sede = db.scalars(
+        select(CentroRaccolta.id).where(
+            CentroRaccolta.tipo == "SEDE",
+            CentroRaccolta.attivo,
+            CentroRaccolta.eliminato_il.is_(None),
+        )
+    ).first()
+    tipi = {
+        t.codice: t.id
+        for t in db.scalars(select(TipoDonazione).where(TipoDonazione.eliminato_il.is_(None)))
+    }
+
+    def donazioni(donatore: Donatore | None, elenco: list[tuple[int, str]]) -> None:
+        if donatore is None:
+            return
+        presente = db.scalar(select(Donazione.id).where(Donazione.donatore_id == donatore.id))
+        if presente is not None:
+            return
+        for giorni_fa, codice in elenco:
+            if codice not in tipi:
+                continue
+            inserisci_donazione(
+                donatore.id,
+                NuovaDonazione.model_validate(
+                    {
+                        "data": oggi - timedelta(days=giorni_fa),
+                        "tipo_donazione_id": tipi[codice],
+                        "centro_id": sede,
+                        "nota": "Donazione inventata per le prove.",
+                        "ora_modifica": ora,
+                    }
+                ),
+                scrittura(),
+            )
+            aggiunte.append("donazione")
+
+    donazioni(giulia, [(200, "SANGUE_INTERO"), (420, "PLASMA"), (4000, "GLOBULI_BIANCHI")])
+    donazioni(anselmo, [(150 + 120 * i, "SANGUE_INTERO") for i in range(12)])
+    # Recente: oggi non è idonea per l'intervallo.
+    donazioni(berenice, [(20, "SANGUE_INTERO")])
+
+    def consenso(
+        donatore: Donatore | None, canale: str, tipo: str, stato: str, modo: str | None
+    ) -> None:
+        if donatore is None:
+            return
+        presente = db.scalar(
+            select(Consenso.id).where(
+                Consenso.donatore_id == donatore.id,
+                Consenso.canale == canale,
+                Consenso.tipo == tipo,
+            )
+        )
+        if presente is not None:
+            return
+        inserisci_consenso(
+            donatore.id,
+            NuovoConsenso.model_validate(
+                {
+                    "canale": canale,
+                    "tipo": tipo,
+                    "stato": stato,
+                    "raccolto_il": oggi - timedelta(days=60) if modo else None,
+                    "modo": modo,
+                    "ora_modifica": ora,
+                }
+            ),
+            scrittura(),
+        )
+        aggiunte.append("consenso")
+
+    consenso(giulia, "WHATSAPP", "PRENOTAZIONE", "SI", "MODULO")
+    consenso(giulia, "EMAIL", "GENERALI", "NO", None)
+
+    def avviso(donatore: Donatore | None, anni: int, gestito: bool) -> None:
+        if donatore is None or donatore.data_nascita is None:
+            return
+        tipo = f"ETA_{anni}"
+        presente = db.scalar(
+            select(Segnalazione.id).where(
+                Segnalazione.donatore_id == donatore.id, Segnalazione.tipo == tipo
+            )
+        )
+        if presente is not None:
+            return
+        nascita = donatore.data_nascita
+        db.add(
+            Segnalazione(
+                tipo=tipo,
+                donatore_id=donatore.id,
+                riferimento=nascita.replace(year=nascita.year + anni).isoformat(),
+                gestita_da=chi.utente.id if gestito else None,
+                gestita_il=ora if gestito else None,
+                nota="Nota inventata per le prove." if gestito else None,
+            )
+        )
+        aggiunte.append("avviso")
+
+    avviso(anselmo, 60, True)
+    avviso(anselmo, 65, False)
+    return aggiunte
+
+
 def main() -> None:
     engine = crea_engine()
     url = engine.url
@@ -180,8 +377,12 @@ def main() -> None:
                     Scrittura(db, chi, ora, uuid.uuid4()),
                 )
 
+        db.flush()
+        aggiunte = storia(db, chi)
+
     intervallo = f" (matricole {min(create)}-{max(create)})" if create else ""
     print(f"Create {len(create)} schede{intervallo}; già presenti: {saltate}.")
+    print(f"Storia: {len(aggiunte)} aggiunte.")
 
 
 if __name__ == "__main__":

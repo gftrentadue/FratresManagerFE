@@ -34,6 +34,8 @@ Future<(ProviderContainer, ServerPerPercorso)> _entra(
     'POST /accesso': [Risponde.json(rispostaAccesso(ruolo: ruolo))],
     'POST /accesso/uscita': [const Risponde(204, '')],
     _ricerca: ricerche,
+    // La scheda che si apre dalle righe.
+    'GET /donatori/${idDonatore(12)}': [Risponde.json(schedaJson())],
     ...altri,
   });
   final c = await apriApp(tester, server);

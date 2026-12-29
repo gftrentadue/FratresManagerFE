@@ -41,4 +41,24 @@ void main() {
 
     expect(repo.cerca('prova'), throwsA(isA<ErroreRispostaNonValida>()));
   });
+
+  test('scheda: l\'identificativo va nel percorso, codificato', () async {
+    final (repo, server) = repository([Risponde.json(schedaJson())]);
+
+    final scheda = await repo.scheda('a/b');
+
+    final r = server.richieste.single;
+    expect(r.metodo, 'GET');
+    expect(r.uri.path, '/api/v1/donatori/a%2Fb');
+    expect(r.intestazione('X-Operazione'), isNull);
+    expect(scheda.matricola, 12);
+  });
+
+  test('scheda: una risposta di un\'altra forma non si legge', () {
+    final (repo, _) = repository([
+      Risponde.json(schedaJson()..remove('periodi')),
+    ]);
+
+    expect(repo.scheda('a'), throwsA(isA<ErroreRispostaNonValida>()));
+  });
 }

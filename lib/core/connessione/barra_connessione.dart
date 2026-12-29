@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../interfaccia/data_di_oggi.dart';
 import '../tema/colori.dart';
 import 'servizio_connessione.dart';
 import 'stato_connessione.dart';
@@ -8,7 +9,8 @@ import 'stato_connessione.dart';
 /// Barra sottile in fondo alla finestra, su ogni schermata (DFE-35): pallino
 /// colorato e scritta. Il colore non è l'unica informazione: c'è sempre il testo.
 ///
-/// A destra c'è uno spazio per [finale] (DFE-49: il selettore della scala).
+/// Accanto c'è la data di oggi (DFE-90). A destra c'è uno spazio per [finale]
+/// (DFE-49: il selettore della scala).
 class BarraConnessione extends ConsumerWidget {
   const BarraConnessione({super.key, this.finale});
 
@@ -58,12 +60,16 @@ class BarraConnessione extends ConsumerWidget {
                 ],
               ),
             ),
-            if (finale != null) ...[
-              const SizedBox(width: 16),
-              Expanded(
-                child: Align(alignment: Alignment.centerRight, child: finale),
+            const SizedBox(width: 24),
+            // Nelle finestre strette [finale] va a capo sotto la data.
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                children: [const DataDiOggi(), ?finale],
               ),
-            ],
+            ),
           ],
         ),
       ),

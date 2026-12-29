@@ -91,6 +91,8 @@ void main() {
     String nome = 'Mario',
     String cognome = 'Rossi',
   }) async {
+    // La pagina della scheda la legge; qui non interessa che cosa risponde.
+    final scheda = Risponde.errore(404, 'DONATORE_NON_TROVATO');
     final c = await apriApp(
       tester,
       ServerPerPercorso({
@@ -104,6 +106,7 @@ void main() {
             ),
           ),
         ],
+        'GET /donatori/abc-123': [scheda],
       }),
     );
     await accediDalModulo(tester);
@@ -339,33 +342,42 @@ void main() {
 
     // Utenze (P9), Dispositivi (P10) e Registro (P10-bis) hanno le loro prove
     // a 150 %.
-    testWidgets('con l\'avviso della scala non salvata nella barra', (
-      tester,
-    ) async {
-      final c = await apriApp(
-        tester,
-        ServerPerPercorso({
-          login: [
-            Risponde.json(
-              rispostaAccesso(ruolo: 'AMMINISTRATORE_SISTEMA', scalaTesto: 150),
-            ),
-          ],
-          'PUT /accesso/scala-testo': [
-            Risponde.errore(503, 'DATABASE_NON_RAGGIUNGIBILE'),
-          ],
-        }),
-      );
-      await accediDalModulo(tester);
+    // La barra al completo: collegamento, data di oggi, avviso e selettore.
+    for (final (partenza, tasto) in [
+      (150, LogicalKeyboardKey.minus),
+      (125, LogicalKeyboardKey.equal),
+    ]) {
+      testWidgets('con l\'avviso della scala non salvata nella barra, '
+          'partendo da $partenza %', (tester) async {
+        final c = await apriApp(
+          tester,
+          ServerPerPercorso({
+            login: [
+              Risponde.json(
+                rispostaAccesso(
+                  ruolo: 'AMMINISTRATORE_SISTEMA',
+                  scalaTesto: partenza,
+                ),
+              ),
+            ],
+            'PUT /accesso/scala-testo': [
+              Risponde.errore(503, 'DATABASE_NON_RAGGIUNGIBILE'),
+            ],
+          }),
+        );
+        await accediDalModulo(tester);
 
-      await premiScorciatoia(tester, LogicalKeyboardKey.minus, volte: 1);
-      await avanza(tester, const Duration(seconds: 3));
+        await premiScorciatoia(tester, tasto, volte: 1);
+        await avanza(tester, const Duration(seconds: 3));
 
-      expect(
-        find.byKey(const ValueKey('avviso-scala-non-salvata')),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-      expect(c.read(sessioneProvider), isNotNull);
-    });
+        expect(
+          find.byKey(const ValueKey('avviso-scala-non-salvata')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Oggi: '), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        expect(c.read(sessioneProvider), isNotNull);
+      });
+    }
   });
 }

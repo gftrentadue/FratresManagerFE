@@ -10,6 +10,7 @@ import 'casi/dispositivi.dart';
 import 'casi/donatori.dart';
 import 'casi/elenchi.dart';
 import 'casi/registro.dart';
+import 'casi/scheda.dart';
 import 'casi/utenze.dart';
 
 void main() {
@@ -18,5 +19,6 @@ void main() {
   proveDispositivi();
   proveElenchi();
   proveDonatori();
+  proveScheda();
   proveRegistro();
 }

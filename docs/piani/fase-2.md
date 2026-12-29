@@ -6,9 +6,11 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P4 – Scheda in lettura (**Da fare**). P1, P2 e P3 sono **Fatto**.
-- Prossima azione: il codice di P4 (DFE-80, già confermata), leggendo le note di P3 e di P4.
-- In attesa dell'utente: il via libera al codice di P4.
+- Passo corrente: P4 – Scheda in lettura (**In corso**). P1, P2 e P3 sono **Fatto**.
+- Prossima azione: adeguare la scheda a R-9 (con il via libera); poi a R-10 quando il backend è
+  pronto, e la prova a mano di P4.
+- In attesa dell'utente: il via libera per R-9, il contratto di R-10 (nella sessione del
+  backend) e l'esito della prova a mano.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -80,6 +82,8 @@ di P9 e P10.
 | DFE-86 | Periodi e donazioni | Due elenchi nella scheda con «Aggiungi»; riga → finestra per correggere o cancellare (conferma). Periodi: motivo senza quelli automatici (uno già presente resta), con accanto la durata proposta; la fine si può lasciare vuota e la calcola il Server, ed è obbligatoria se il motivo non ha durata; in modifica «Calcola la fine dalla durata del motivo» è una scelta esplicita. Donazioni: nota obbligatoria (500 caratteri), si propongono solo tipi e strutture attivi, i vecchi restano leggibili; le non conteggiate sono segnate. Alt.: modifica in riga | Confermata (28/12/2026) | RF-23, RF-31, 6.4, 6.16 |
 | DFE-87 | Unione, cancellazione e anonimizzazione: da dove partono e chi le vede | Dalla scheda. «Unisci con un'altra scheda» cerca la seconda e apre il confronto. «Cancella» e «Anonimizza» per L1 e AMM; L2 li vede spenti con la ragione (DFE-55). Una scheda anonimizzata è tutta in sola lettura. Con una prenotazione aperta si mostra il messaggio del Server: se è da contattare o confermata si può prima passare la scheda a NON_ATTIVO, che la annulla (DFE-82); una di chi è già presente si chiude in giornata. Alt.: voce di menu «Schede doppie»; nascondere le azioni a L2 | Confermata (28/12/2026) | RF-33, RF-43, 7.7 |
 | DFE-88 | Prove e ordine del lavoro | Come FE-1: prove automatiche per passo (modelli, repository sul Server finto, azioni per ruolo, 150 % in 1280×720), casi di integrazione nel passo che li rende possibili, rilettura con un modello più potente a fine passo, passi P2 … P11 con un commit ciascuno. Prova a mano **alla fine di ogni passo che ha schermate**; se non è possibile vale DFE-44. Alt.: prove a mano tutte insieme prima della chiusura | Confermata (28/12/2026) | DFE-11, DFE-18, DFE-44 |
+| DFE-89 | «Idoneo oggi» e «prima data utile» di un donatore non attivo | Si corregge il backend (R-9): per un non attivo la scheda non presenta né l'una né l'altra, restano stato e motivo. Il Server li calcola senza guardare lo stato, mentre tra le giornate utili un non attivo non ne ha nessuna (D-301, D-302). Alt.: nasconderli solo nel client; lasciarli come li dà il Server | Confermata (29/12/2026) | 5.2, 6.5, DFE-80 |
+| DFE-90 | Quale data utile mostra la scheda, e dove sta l'indisponibilità personale (dalla prova a mano di P4) | La prima data utile **da oggi in poi**, calcolata dal Server solo per la scheda, senza «può essere già passata»; «non disponibile fino al» dentro «Stato», senza la riga «Disponibilità». Oggi la data è quella della regola, anche passata e anche prima di un periodo in corso. La data richiede il backend (R-10) e rivede D-293; l'elenco da contattare continua a usare quella di oggi. Alt.: lasciare tutto, con un'etichetta più chiara; non mostrare le date passate. La data di oggi (del PC) sta nella barra in fondo, su tutte le schermate (chiesto dall'utente) | Confermata (29/12/2026) | 6.5, D-293, DFE-35, DFE-80 |
 
 ## Passi
 
@@ -128,7 +132,7 @@ di P9 e P10.
   chiesto di cambiarla).
 
 ### P4 – Scheda in lettura
-- Stato: Da fare
+- Stato: In corso
 - Specifiche: 5.2, 6.3 … 6.5, 7.7
 - Cosa: `GET /donatori/{id}` e la pagina di DFE-80 al posto del segnaposto, con tutte le sezioni in
   sola lettura, scheda unita, scheda anonimizzata e «Modifiche nel registro».
@@ -136,11 +140,26 @@ di P9 e P10.
 - Fatto quando: test su ogni stato mostrato e motivo di «non idoneo», campi vuoti, valori
   sconosciuti mostrati come arrivano, `SCHEDA_UNITA` con «Apri la scheda», 150 %; `verifica` e
   `integrazione` passano; rilettura; prova a mano.
-- Note per riprendere: controllare in Specifiche 8.4 i valori di `da_rivedere`; in FE-2 si mostra il
-  testo com'è. Per la prova a mano: `fratres_dev` ha i donatori inventati di
-  `.\scripts\donatori_prova.ps1` (matricole 1-65), **senza** periodi, donazioni, consensi né comuni:
-  per vedere quelle sezioni (e «Sospeso») lo script va prima esteso. Aggiunge solo le schede che
-  mancano, quindi i dati nuovi vanno dati anche a quelle già presenti.
+- Note per riprendere: codice, prove e rilettura fatti (29/12/2026); mancano l'adeguamento a R-9
+  (DFE-89) e la prova a mano. La scheda è `PaginaScheda` con `LetturaScheda`; si legge all'apertura e con «Aggiorna» o
+  «Riprova».
+  - Scelte di dettaglio che DFE-80 non fissa, segnalate all'utente: fattore RH «Positivo» o
+    «Negativo»; testi italiani di motivi, origine e avvisi; colonna «Origine» nelle donazioni; di
+    una scheda anonimizzata solo l'anno di nascita; da «Modifiche nel registro» si torna con il
+    menu.
+  - «Fino al»: i periodi sovrapposti o contigui si concatenano (Specifiche 6.5 e 6.18, D-357) sul
+    giorno del PC; se non ne copre nessuno, «Sospeso» resta senza data.
+  - `da_rivedere`: le Specifiche 8.4 non ne elencano i valori, si mostra il testo com'è.
+  - Di DFE-90 sono fatti «non disponibile fino al» dentro «Stato» e la data di oggi nella barra
+    (`DataDiOggi`). Resta la data utile da oggi (R-10): finché non c'è, resta «(può essere già
+    passata)».
+  - La prova di integrazione fissa `idoneoOggi` vero per un non attivo: da cambiare, R-9 è in
+    `develop` del backend.
+  - Prova a mano: `.\scripts\donatori_prova.ps1` ora aggiunge anche periodi, donazioni, consensi,
+    avvisi e il comune `X001`, già caricati in `fratres_dev`. Le date dei periodi partono dal giorno
+    del primo lancio e non si rinnovano: «Di Collaudo Nicolò» è non disponibile fino al 18/01/2027,
+    «D'Àlbero Giulia» è sospesa fino al 12/02/2027. Scheda anonimizzata e scheda unita si provano
+    solo con i test.
 
 ### P5 – Inserimento
 - Stato: Da fare
@@ -233,7 +252,19 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | R-5 | L'anteprima dell'unione dà di una collisione di benemerenze solo `soglia_id`, e `/benemerenze/soglie` è di L1 | LIVELLO_2 unisce le schede ma non può sapere quale soglia sta scegliendo: serve `numero_donazioni` nella collisione (P9) | Risolta (28/12/2026): nel README del backend (suo P15) |
 | R-6 | I nomi dei gruppi di campi di `scelta_campi` (e di `campi[].gruppo`) stanno solo nel codice | Il client usa solo ciò che è documentato; servono per le etichette e le scelte (P9) | Risolta (28/12/2026): nel README del backend (suo P15) |
 | R-7 | Le Specifiche (7.8) permettono di anonimizzare una scheda cancellata o unita, ma `GET /donatori/{id}` risponde 404: il client non ha la `versione` | Senza, il client anonimizza solo le schede che si aprono: le unite seguono la scheda che resta, quelle cancellate restano fuori | Sospesa (28/12/2026): in attesa del parere del legale (C.16) |
+| R-9 | `GET /donatori/{id}` dà `idoneo_oggi` e `prima_data_utile` anche a un donatore NON_ATTIVO | La scheda direbbe insieme «Non attivo» e «Idoneo oggi: Sì» (P4, DFE-89) | Risolta (29/12/2026): in `develop` del backend e nel suo README, «Idoneità nella scheda» (D-507) |
+| R-10 | `prima_data_utile` della scheda può essere passata, anche prima di un periodo in corso; la risposta non dice quale «oggi» ha usato | La scheda deve dare la prima data utile da oggi in poi e dire a che giorno si riferisce (DFE-90) | Aperta (29/12/2026): passata alla sessione sul backend |
 | R-8 | Il database delle prove di integrazione non ha comuni né ospedali (arrivano con la migrazione) | Senza, comune di nascita e strutture diverse dalla sede non si provano contro il Server vero (P4, P5, P8): basta qualche riga sintetica in `prepara` | Risolta (28/12/2026): nel README del backend (suo P15) |
+
+R-9 è fatta (29/12/2026): un non attivo ha `prima_data_utile` e `idoneo_oggi` vuoti e
+`motivo_nessuna_data` `NON_ATTIVO`. Il client non è ancora adeguato: la scheda scriverebbe
+«Nessuna: NON_ATTIVO» e «Non calcolabile», e l'aspettativa sul non attivo in
+`test_integrazione/casi/scheda.dart` non vale più. L'adeguamento non aspetta R-10: serve il via
+libera dell'utente.
+
+R-10: la data di oggi a video è ormai quella della barra (DFE-90). Il campo `oggi` proposto nel
+backend (D7-84) serve comunque alla scheda per calcolare i «fino al» con il giorno del Server
+invece di quello del PC.
 
 R-5, R-6 e R-8 sono in `develop` del backend (28/12/2026): R-8 è provata dalle prove di integrazione
 di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
@@ -250,3 +281,5 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 28/12/2026 | P3 | Pagina Donatori con la ricerca (DFE-79), modello, repository e caso di integrazione con donatori sintetici. `scripts\verifica.ps1` passa (579 test), `scripts\integrazione.ps1` passa (34 prove). Rilettura con un modello più potente fatta e corretta. Manca la prova a mano | `feat(anagrafica): aggiunge la ricerca dei donatori` |
 | 29/12/2026 | P3 | Suggerimento solo con un carattere scritto (richiesta dell'utente). 65 donatori inventati in `fratres_dev` per la prova a mano. `scripts\verifica.ps1` passa (580 test); integrazione non rieseguita (cambia solo l'interfaccia). Manca la prova a mano | `feat(anagrafica): aggiunge la ricerca dei donatori` |
 | 29/12/2026 | P3 | Lo script dei donatori è in `scripts\`. Prova a mano superata (riferita dall'utente): P3 **Fatto**. Verifica non rieseguita dopo (solo script Python e documentazione) | `feat(anagrafica): aggiunge la ricerca dei donatori` |
+| 29/12/2026 | P4 | Scheda in lettura (DFE-80) con il caso di integrazione; periodi, donazioni, consensi e avvisi inventati nello script dei donatori. `scripts\verifica.ps1` passa (637 test), `scripts\integrazione.ps1` passa (40 prove). Rilettura con un modello più potente fatta. DFE-89 confermata: si corregge il backend (R-9); manca la prova a mano | `feat(anagrafica): aggiunge la scheda del donatore in lettura` e `chore(scripts): aggiunge la storia ai donatori di prova` |
+| 29/12/2026 | P4 | Dalla prova a mano (DFE-90): indisponibilità personale dentro «Stato» e data di oggi nella barra in fondo. `scripts\verifica.ps1` passa (641 test); integrazione non rieseguita (cambia solo l'interfaccia, e l'aspettativa sul non attivo va prima adeguata a R-9) | `feat(anagrafica): aggiunge la scheda del donatore in lettura` |

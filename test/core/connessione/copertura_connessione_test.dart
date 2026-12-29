@@ -121,6 +121,7 @@ void main() {
       expect(find.byType(BarraConnessione), findsOneWidget);
       expect(find.text('Collegato'), findsOneWidget);
       expect(find.text('Non collegato'), findsNothing);
+      expect(find.textContaining('Oggi: '), findsOneWidget);
     });
 
     testWidgets('«Non collegato» e «verifica» hanno ognuno il suo testo', (
