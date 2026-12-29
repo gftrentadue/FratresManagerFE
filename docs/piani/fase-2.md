@@ -6,10 +6,9 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P5 – Inserimento (**In corso**: codice e prove fatti, manca la prova a mano).
-  P1, P2, P3 e P4 sono **Fatto**.
-- Prossima azione: la prova a mano di P5 (note di P5); poi P6.
-- In attesa dell'utente: la prova a mano e il commit di P5.
+- Passo corrente: P6 – Modifica, stato e segni (**Da fare**). P1, P2, P3, P4 e P5 sono **Fatto**.
+- Prossima azione: il codice di P6 (DFE-81, DFE-82), leggendo le note di P5 e di P6.
+- In attesa dell'utente: il commit della chiusura di P5 e il via libera a P6.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -162,7 +161,7 @@ di P9 e P10.
     solo con i test.
 
 ### P5 – Inserimento
-- Stato: In corso (29/12/2026): manca la prova a mano
+- Stato: Fatto (29/12/2026)
 - Specifiche: 5.2, 6.15, 7.3
 - Cosa: «Nuovo donatore» (DFE-81, DFE-83, DFE-84, DFE-91, DFE-92).
 - File: `lib/features/anagrafica/`, `test/`, `test_integrazione/casi/`.
@@ -195,9 +194,7 @@ di P9 e P10.
     inserisce con una donna sotto i 48 anni (scheda: «Sì», senza data di verifica); una di 48 o più
     con `ZZZAAA80A01Z903P` e una senza data con `ZZZAAA80A01Z904R` (scheda: promemoria «età fertile
     da verificare»).
-  - Esito parziale (riferito dall'utente il 29/12/2026): superate le prove di «Crea» a modulo
-    vuoto, della conferma all'uscita, del campo «Età fertile» e del secondo inserimento a 150 %.
-    Restano l'inserimento completo, il codice già presente e le due donne senza «Sì».
+  - Prova a mano superata (riferita dall'utente il 29/12/2026).
   - In `fratres_dev` non ci sono i comuni veri (arrivano con la migrazione): lo script dei donatori
     ora vi mette quelli inventati `X001` … `X006` («Borgo di Prova», «Borgo Sintetico», «Città
     Esempio», «Sant'Esempio di Prova» e due «Castro di Prova»). Corretto l'errore del campo quando
@@ -322,3 +319,4 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 29/12/2026 | P5 | Confermate DFE-92 e DFE-91, quest'ultima con i messaggi dell'utente; codice di DFE-91 da scrivere. Solo documentazione, verifica non rieseguita | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
 | 29/12/2026 | P5 | DFE-91 sviluppata; DFE-92 già nel codice, ora fissata da una prova. `scripts\verifica.ps1` passa (683 test), `scripts\integrazione.ps1` passa (46 prove, con il limite dei 48 anni sul Server vero). Rilettura con un modello più potente fatta e corretta. Manca la prova a mano | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
 | 29/12/2026 | P5 | Dalla prova a mano: errore del comune di nascita che dice come andare avanti, e comuni inventati in `fratres_dev` con lo script dei donatori. `scripts\verifica.ps1` passa (685 test); integrazione non rieseguita (cambiano l'interfaccia e lo script). Prova a mano da completare | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
+| 29/12/2026 | P5 | Prova a mano superata e commit fatto (riferiti dall'utente): P5 **Fatto**. Solo documentazione, verifica non rieseguita | `docs(piani): chiude il passo P5 di FE-2` |
