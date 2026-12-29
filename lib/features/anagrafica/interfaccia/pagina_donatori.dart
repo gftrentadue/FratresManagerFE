@@ -128,7 +128,7 @@ class _StatoPaginaDonatori extends ConsumerState<PaginaDonatori> {
             child: stato.inLettura ? const LinearProgressIndicator() : null,
           ),
           const SizedBox(height: 8),
-          if (stato.troppoCorta)
+          if (stato.mostraSuggerimento)
             const Text('Scrivi almeno 2 lettere o una matricola.'),
           if (stato.errore case final errore?) ...[
             RiquadroMessaggio(testo: errore.messaggio),

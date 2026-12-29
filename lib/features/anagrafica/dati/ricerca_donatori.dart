@@ -42,8 +42,14 @@ class StatoRicerca {
   /// Il Server ha risposto `RICERCA_TROPPO_CORTA`.
   final bool rifiutata;
 
-  /// Serve scrivere di più: non è un errore.
-  bool get troppoCorta => rifiutata || !bastaPerCercare(testo);
+  /// Se suggerire di scrivere di più, che non è un errore: con un carattere
+  /// solo, anche se è una cifra e quindi cerca già la matricola, e con un testo
+  /// che non basta per cercare. Con il campo vuoto no.
+  bool get mostraSuggerimento {
+    final scritto = testo.trim();
+    if (scritto.isEmpty) return false;
+    return scritto.length == 1 || rifiutata || !bastaPerCercare(scritto);
+  }
 
   /// Le righe mostrate rispondono a un testo che non è più quello del campo.
   bool get diAltroTesto => risultati != null && testoRisultati != testo.trim();

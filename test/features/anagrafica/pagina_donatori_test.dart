@@ -83,9 +83,30 @@ void main() {
 
     expect(_percorso(c), percorsoDonatori);
     expect(_colCursore(tester), isTrue);
-    expect(find.text(_troppoCorta), findsOneWidget);
+    expect(find.text(_troppoCorta), findsNothing);
     expect(find.text(_nessuno), findsNothing);
     expect(server.richiesteA(_ricerca), isEmpty);
+  });
+
+  testWidgets('il suggerimento c\'è con un carattere solo, lettera o cifra', (
+    tester,
+  ) async {
+    final (_, server) = await _entra(tester, ricerche: [_anna, _bruno]);
+
+    await _cerca(tester, 'p');
+    expect(find.text(_troppoCorta), findsOneWidget);
+    expect(server.richiesteA(_ricerca), isEmpty);
+
+    await _cerca(tester, 'pr');
+    expect(find.text(_troppoCorta), findsNothing);
+
+    // Una cifra è una matricola: si cerca, e il suggerimento resta.
+    await _cerca(tester, '7');
+    expect(find.text(_troppoCorta), findsOneWidget);
+    expect(_cercati(server), ['pr', '7']);
+
+    await _cerca(tester, '');
+    expect(find.text(_troppoCorta), findsNothing);
   });
 
   testWidgets('si cerca dopo la pausa, una volta, con l\'ultimo testo', (

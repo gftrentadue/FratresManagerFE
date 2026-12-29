@@ -6,12 +6,9 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P3 – Ricerca (**In corso**: codice e prove automatiche fatti, manca la prova a
-  mano). P1 e P2 sono **Fatto**.
-- Prossima azione: la prova a mano di P3 (passi nelle sue «Note per riprendere»); con esito positivo
-  P3 è **Fatto** e si passa a P4, con il via libera dell'utente.
-- In attesa dell'utente: l'esito della prova a mano di P3 e la conferma di come si legge «Invio» in
-  DFE-79.
+- Passo corrente: P4 – Scheda in lettura (**Da fare**). P1, P2 e P3 sono **Fatto**.
+- Prossima azione: il codice di P4 (DFE-80, già confermata), leggendo le note di P3 e di P4.
+- In attesa dell'utente: il via libera al codice di P4.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -114,7 +111,7 @@ di P9 e P10.
   (`5/2/1980`), che DFE-84 non dice.
 
 ### P3 – Ricerca
-- Stato: In corso (28/12/2026: codice e prove automatiche; manca la prova a mano)
+- Stato: Fatto (29/12/2026)
 - Specifiche: 5.2
 - Cosa: pagina Donatori (DFE-79), al posto del segnaposto.
 - File: `lib/features/anagrafica/`, `test/`, `test_integrazione/casi/`.
@@ -122,21 +119,13 @@ di P9 e P10.
   unita, ricerca troppo corta, errore di rete senza svuotare i risultati, testo tenuto al ritorno e
   dimenticato all'uscita, L3 senza pagina, 150 %; `verifica` e `integrazione` passano; rilettura;
   prova a mano.
-- Note per riprendere: resta la prova a mano. Backend locale avviato (README, «Avvio»), poi
-  `flutter run -d windows`:
-  1. Entrare come LIVELLO_1: il cursore è già nel campo. Cercare per inizio del cognome, per
-     matricola e per almeno 4 cifre di un telefono; con una lettera sola compare «Scrivi almeno 2
-     lettere o una matricola».
-  2. Aprire una riga (pagina ancora segnaposto) e tornare con la voce «Donatori» del menu: testo e
-     risultati ci sono ancora. Lo stesso passando da «Utenze».
-  3. «Esci» e rientrare: il campo è vuoto.
-  4. Entrare come LIVELLO_2 e cercare; `Ctrl +` fino a 150 %: colonne e menu restano leggibili.
-
-  Da confermare: DFE-79 dice «Riga o Invio aprono la scheda»; Invio apre dalla riga che ha il cursore
-  (raggiunta con Tab), mentre nel campo cerca subito e non apre niente, perché il primo risultato può
-  essere ancora del testo precedente. La ricerca vive finché c'è il guscio (`ConservaRicerca` in
-  `app.dart`) e si rilegge quando la sua rotta torna in primo piano: «Indietro» dalla scheda (P4) non
-  richiede altro.
+- Note per riprendere: prova a mano superata. La ricerca vive finché c'è il guscio
+  (`ConservaRicerca` in `app.dart`) e si rilegge quando la sua rotta torna in primo piano: «Indietro»
+  dalla scheda (P4) non richiede altro. Il suggerimento «Scrivi almeno 2 lettere o una matricola»
+  compare con un carattere solo e non a campo vuoto (chiesto dall'utente il 29/12/2026). Invio apre
+  la scheda dalla riga che ha il cursore; nel campo cerca subito e non apre niente, perché il primo
+  risultato può essere del testo precedente (lettura di DFE-79 segnalata all'utente, che non ha
+  chiesto di cambiarla).
 
 ### P4 – Scheda in lettura
 - Stato: Da fare
@@ -148,7 +137,10 @@ di P9 e P10.
   sconosciuti mostrati come arrivano, `SCHEDA_UNITA` con «Apri la scheda», 150 %; `verifica` e
   `integrazione` passano; rilettura; prova a mano.
 - Note per riprendere: controllare in Specifiche 8.4 i valori di `da_rivedere`; in FE-2 si mostra il
-  testo com'è.
+  testo com'è. Per la prova a mano: `fratres_dev` ha i donatori inventati di
+  `.\scripts\donatori_prova.ps1` (matricole 1-65), **senza** periodi, donazioni, consensi né comuni:
+  per vedere quelle sezioni (e «Sospeso») lo script va prima esteso. Aggiunge solo le schede che
+  mancano, quindi i dati nuovi vanno dati anche a quelle già presenti.
 
 ### P5 – Inserimento
 - Stato: Da fare
@@ -256,3 +248,5 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 28/12/2026 | P2 | Voce «Donatori», colonna con una voce sola per L2, percorsi con pagine provvisorie, `Giorno` e `CampoData`, modelli e repository dei quattro elenchi con il caso di integrazione. `scripts\verifica.ps1` passa (553 test), `scripts\integrazione.ps1` passa (29 prove). Rilettura con un modello più potente fatta. Manca la prova a mano | `feat(anagrafica): aggiunge la voce Donatori, le date senza orario e gli elenchi di valori` |
 | 28/12/2026 | P2 | Prova a mano superata (riferita dall'utente): P2 **Fatto**. Solo documentazione, verifica non rieseguita | `docs(piani): chiude il passo P2 di FE-2` |
 | 28/12/2026 | P3 | Pagina Donatori con la ricerca (DFE-79), modello, repository e caso di integrazione con donatori sintetici. `scripts\verifica.ps1` passa (579 test), `scripts\integrazione.ps1` passa (34 prove). Rilettura con un modello più potente fatta e corretta. Manca la prova a mano | `feat(anagrafica): aggiunge la ricerca dei donatori` |
+| 29/12/2026 | P3 | Suggerimento solo con un carattere scritto (richiesta dell'utente). 65 donatori inventati in `fratres_dev` per la prova a mano. `scripts\verifica.ps1` passa (580 test); integrazione non rieseguita (cambia solo l'interfaccia). Manca la prova a mano | `feat(anagrafica): aggiunge la ricerca dei donatori` |
+| 29/12/2026 | P3 | Lo script dei donatori è in `scripts\`. Prova a mano superata (riferita dall'utente): P3 **Fatto**. Verifica non rieseguita dopo (solo script Python e documentazione) | `feat(anagrafica): aggiunge la ricerca dei donatori` |

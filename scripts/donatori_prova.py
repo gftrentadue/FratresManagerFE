@@ -1,0 +1,188 @@
+"""Donatori inventati per le prove a mano del client, nel database di sviluppo.
+
+Passano dalle stesse funzioni dell'API (controlli, matricola dal contatore, registro), quindi
+rispettano le regole del database e del Server. Si può rilanciare: le schede già presenti
+(stesso codice fiscale) non si ripetono né si riportano com'erano. Accetta solo il database
+locale «fratres_dev». Usa il codice del backend: si lancia con `scripts\\donatori_prova.ps1`.
+"""
+
+import unicodedata
+import uuid
+from datetime import UTC, date, datetime
+from types import SimpleNamespace
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from fratres.api.permessi import Chiamante
+from fratres.api.rotte.donatori import (
+    ModificaDonatore,
+    NuovoDonatore,
+    inserisci_donatore,
+    modifica_donatore,
+)
+from fratres.api.scrittura import Scrittura
+from fratres.db.modelli import Dispositivo, Donatore, Utente
+from fratres.db.sessione import crea_engine
+from fratres.dominio.codice_fiscale import carattere_di_controllo, e_valido
+
+NOMI_M = (
+    "Aldo Bruno Carlo Dario Elio Franco Gino Ivo Luca Marco Nino Oreste Piero Remo "
+    "Sandro Teo Ugo Valerio Walter Alfio Boris Cesare Diego Enzo Fabio Guido Ilario Lino"
+).split()
+NOMI_F = (
+    "Ada Bice Carla Dora Elsa Flora Gina Ines Lia Mara Nina Olga Pia Rita "
+    "Sara Tea Uma Vera Wanda Alma Berta Clara Dina Eva Fiamma Greta Irma"
+).split()
+
+
+def lettere(testo: str) -> str:
+    """Solo le lettere da A a Z, maiuscole e senza accenti."""
+    scomposto = unicodedata.normalize("NFKD", testo.upper())
+    return "".join(c for c in scomposto if "A" <= c <= "Z")
+
+
+def codice_fiscale(cognome: str, nome: str, nascita: date, sesso: str) -> str:
+    """Coerente con nome, data e sesso; il comune «X001» non esiste."""
+
+    def divise(testo: str) -> tuple[str, str]:
+        tutte = lettere(testo)
+        return (
+            "".join(c for c in tutte if c not in "AEIOU"),
+            "".join(c for c in tutte if c in "AEIOU"),
+        )
+
+    consonanti, vocali = divise(cognome)
+    parte_cognome = (consonanti + vocali + "XXX")[:3]
+    consonanti, vocali = divise(nome)
+    if len(consonanti) >= 4:
+        consonanti = consonanti[0] + consonanti[2:4]
+    parte_nome = (consonanti + vocali + "XXX")[:3]
+    giorno = nascita.day + (40 if sesso == "F" else 0)
+    primi = (
+        f"{parte_cognome}{parte_nome}{nascita.year % 100:02d}"
+        f"{'ABCDEHLMPRST'[nascita.month - 1]}{giorno:02d}X001"
+    )
+    codice = primi + carattere_di_controllo(primi)
+    assert e_valido(codice), codice
+    return codice
+
+
+def scheda(
+    i: int,
+    cognome: str,
+    nome: str,
+    sesso: str,
+    nascita: date,
+    **altro: object,
+) -> dict[str, object]:
+    """Una scheda completa; i campi in «altro» sostituiscono quelli, «None» li toglie."""
+    email = f"{lettere(nome)}.{lettere(cognome)}@example.com".lower()
+    dati: dict[str, object] = {
+        "cognome": cognome,
+        "nome": nome,
+        "sesso": sesso,
+        "data_nascita": nascita.isoformat(),
+        "codice_fiscale": codice_fiscale(cognome, nome, nascita, sesso),
+        "indirizzo": "Via di Prova",
+        "civico": str(i + 1),
+        "cap": "00000",
+        "comune_residenza": "Borgo di Prova",
+        "telefono": f"000 100 {i:04d}",
+        "email": email,
+        "gruppo_sanguigno": ("0", "A", "B", "AB", None)[i % 5],
+        "fattore_rh": ("+", "-", None)[i % 3],
+        "giorni_preferiti": (None, 96, 112, 31)[i % 4],
+        "consenso_privacy_il": "2025-01-15",
+        "note": "Scheda inventata per le prove.",
+    }
+    dati.update(altro)
+    return {chiave: valore for chiave, valore in dati.items() if valore is not None}
+
+
+def schede() -> list[tuple[dict[str, object], str | None]]:
+    """Le schede da creare, con il motivo per quelle che poi diventano non attive."""
+    casi: list[tuple[dict[str, object], str | None]] = [
+        (scheda(1, "D'Àlbero", "Giulia", "F", date(1988, 4, 12)), None),
+        (scheda(2, "Di Collaudo", "Nicolò", "M", date(1979, 11, 3)), None),
+        (scheda(3, "Fittizio", "Anselmo", "M", date(1959, 2, 20)), None),
+        (scheda(4, "Fittizio", "Berenice", "F", date(1961, 3, 15)), None),
+        (scheda(5, "Senzadata", "Piero", "M", date(1980, 6, 1), data_nascita=None), None),
+        (scheda(6, "Nonattivo", "Mario", "M", date(1975, 9, 9)), "NON_VIENE_PIU"),
+        (scheda(7, "Nonattivo", "Rosa", "F", date(1950, 1, 30)), "OLTRE_70_ANNI"),
+        (scheda(8, "Senzatelefono", "Anna", "F", date(1992, 7, 7), telefono=None), None),
+        (
+            scheda(9, "Duetelefoni", "Elia", "M", date(1985, 5, 5), telefono_2="000 200 0009"),
+            None,
+        ),
+        (
+            {
+                "cognome": "Solonome",
+                "nome": "Ciro",
+                "codice_fiscale": codice_fiscale("Solonome", "Ciro", date(1990, 10, 10), "M"),
+            },
+            None,
+        ),
+    ]
+    # Più di 50 con lo stesso cognome, per «Ci sono altri risultati».
+    omonimi = [(n, "M") for n in NOMI_M] + [(n, "F") for n in NOMI_F]
+    for i, (nome, sesso) in enumerate(omonimi):
+        nascita = date(1962 + i % 43, 1 + i % 12, 1 + i % 28)
+        casi.append((scheda(100 + i, "Esempio", nome, sesso, nascita), None))
+    return casi
+
+
+def main() -> None:
+    engine = crea_engine()
+    url = engine.url
+    if url.database != "fratres_dev" or url.host not in ("localhost", "127.0.0.1"):
+        raise SystemExit(f"Rifiutato: serve «fratres_dev» in locale, non «{url.database}».")
+
+    with Session(engine) as db, db.begin():
+        utente = db.scalars(
+            select(Utente).where(
+                Utente.ruolo == "AMMINISTRATORE_SISTEMA",
+                Utente.attivo,
+                Utente.eliminato_il.is_(None),
+            )
+        ).first()
+        pc = db.scalars(select(Dispositivo).where(Dispositivo.revocato_il.is_(None))).first()
+        if utente is None or pc is None:
+            raise SystemExit("Servono un amministratore attivo e un PC già annotato.")
+        chi = Chiamante(utente, SimpleNamespace(dispositivo_id=pc.id))
+
+        presenti = set(
+            db.scalars(select(Donatore.codice_fiscale).where(Donatore.eliminato_il.is_(None)))
+        )
+        create: list[int] = []
+        saltate = 0
+        for dati, motivo in schede():
+            if dati["codice_fiscale"] in presenti:
+                saltate += 1
+                continue
+            ora = datetime.now(UTC)
+            nuovo = inserisci_donatore(
+                NuovoDonatore.model_validate(dati | {"ora_modifica": ora}),
+                Scrittura(db, chi, ora, uuid.uuid4()),
+            )
+            create.append(nuovo.matricola)
+            if motivo is not None:
+                modifica_donatore(
+                    uuid.UUID(nuovo.id),
+                    ModificaDonatore.model_validate(
+                        {
+                            "stato": "NON_ATTIVO",
+                            "motivo_non_attivo": motivo,
+                            "versione": nuovo.versione,
+                            "ora_modifica": ora,
+                        }
+                    ),
+                    Scrittura(db, chi, ora, uuid.uuid4()),
+                )
+
+    intervallo = f" (matricole {min(create)}-{max(create)})" if create else ""
+    print(f"Create {len(create)} schede{intervallo}; già presenti: {saltate}.")
+
+
+if __name__ == "__main__":
+    main()
