@@ -6,10 +6,10 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P6-bis – Conferma all'uscita (**Da fare**: decisioni DFE-93, DFE-94 e DFE-95 in
-  proposta). P1, P2, P3, P4, P5 e P6 sono **Fatto**.
-- Prossima azione: confermate le decisioni e dato il via libera, il codice di P6-bis; poi P7.
-- In attesa dell'utente: il commit di P6; la conferma di DFE-93 … DFE-95 e il via libera a P6-bis.
+- Passo corrente: P6-bis – Conferma all'uscita (**Da fare**: DFE-93, DFE-94 e DFE-95 confermate).
+  P1, P2, P3, P4, P5 e P6 sono **Fatto**, con il commit di P6 fatto.
+- Prossima azione: il codice di P6-bis, leggendo le sue note; poi P7.
+- In attesa dell'utente: il via libera al codice di P6-bis (lo sviluppo è rimandato a più avanti).
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -85,9 +85,9 @@ di P9 e P10.
 | DFE-90 | Quale data utile mostra la scheda, e dove sta l'indisponibilità personale (dalla prova a mano di P4) | La prima data utile **da oggi in poi**, calcolata dal Server solo per la scheda, senza «può essere già passata»; «non disponibile fino al» dentro «Stato», senza la riga «Disponibilità». Oggi la data è quella della regola, anche passata e anche prima di un periodo in corso. La data richiede il backend (R-10) e rivede D-293; l'elenco da contattare continua a usare quella di oggi. Alt.: lasciare tutto, con un'etichetta più chiara; non mostrare le date passate. La data di oggi (del PC) sta nella barra in fondo, su tutte le schermate (chiesto dall'utente) | Confermata (29/12/2026) | 6.5, D-293, DFE-35, DFE-80 |
 | DFE-91 | Che cosa mostra «Età fertile» in «Nuovo donatore», perché sia allineata a ciò che salva il Server (il backend non cambia) | Il campo c'è solo con sesso F, con un messaggio sempre visibile sotto. **Meno di 48 anni:** mostra «Sì», senza voce vuota, con «Consigliato: SÌ (meno di 48 anni).»; il «Sì» non si invia (il Server lo mette senza data di verifica), si invia solo il «No». **48 anni compiuti o più:** vuoto, con «Da verificare alla prima occasione.». **Senza data di nascita:** vuoto, con «Manca la data di nascita: da verificare alla prima occasione.». Dopo una scelta che si invia il messaggio è «Risulterà verificata oggi». Gli anni si contano come nel Server (29 febbraio → 1° marzo). Alt.: info-button con tooltip; inviare anche il «Sì» scelto di nuovo (registra una verifica); «Sì (automatico)» come voce vuota | Confermata (29/12/2026) | 6.2, Requisiti 4.3, D-209, D-236 |
 | DFE-92 | La «X» senza collegamento con dati scritti in un modulo | Come DFE-69, che però è stata decisa per una scrittura in corso: la «X» e Alt+F4 chiudono subito e i dati scritti si perdono. Alt.: la domanda sopra la copertura «Non collegato» (tocca la struttura del guscio) | Confermata (29/12/2026) | DFE-69, DFE-81 |
-| DFE-93 | Da quali uscite, e con che messaggio quando non c'è niente in sospeso? (richiesta dell'utente dalla prova di P6: la conferma c'è sempre) | «X» e Alt+F4: «Chiudere Fratres Manager?», «Resta» / «Chiudi»; «Esci»: «Uscire dal gestionale?», «Resta» / «Esci»; anche alla schermata di accesso. Dove oggi c'è un messaggio che dice che cosa si perde, resta quello, senza seconda domanda. Non chiedono le uscite che non decide l'operatore (sessione terminata dal Server) e il cambio di pagina. Alt.: solo la «X»; nessuna domanda al login | Proposta (30/12/2026) | DFE-42, DFE-81 |
-| DFE-94 | I moduli che oggi perdono dati senza dirlo | Messaggio che dice che cosa si perde anche per «Nuova utenza» e «Modifica utenza», nome del PC e codice di primo accesso a schermo (non si può rileggere). Alt.: lì solo il messaggio generico | Proposta (30/12/2026) | DFE-59, DFE-81 |
-| DFE-95 | La «X» senza collegamento | La domanda compare anche con «Non collegato», sopra la copertura, e con dati scritti dice che andranno persi. Rivede DFE-69 e DFE-92. Alt.: senza collegamento si continua a chiudere subito | Proposta (30/12/2026) | DFE-69, DFE-92 |
+| DFE-93 | Da quali uscite, e con che messaggio quando non c'è niente in sospeso? (richiesta dell'utente dalla prova di P6: la conferma c'è sempre) | «X» e Alt+F4: «Chiudere Fratres Manager?», «Resta» / «Chiudi»; «Esci»: «Uscire dal gestionale?», «Resta» / «Esci»; anche alla schermata di accesso. Dove oggi c'è un messaggio che dice che cosa si perde, resta quello, senza seconda domanda. Non chiedono le uscite che non decide l'operatore (sessione terminata dal Server) e il cambio di pagina. Alt.: solo la «X»; nessuna domanda al login | Confermata (30/12/2026) | DFE-42, DFE-81 |
+| DFE-94 | I moduli che oggi perdono dati senza dirlo | Messaggio che dice che cosa si perde anche per «Nuova utenza» e «Modifica utenza», nome del PC e codice di primo accesso a schermo (non si può rileggere). Alt.: lì solo il messaggio generico | Confermata (30/12/2026) | DFE-59, DFE-81 |
+| DFE-95 | La «X» senza collegamento | La «X» e Alt+F4 continuano a chiudere subito, anche con dati scritti: DFE-69 e DFE-92 restano, ed è l'unica eccezione a DFE-93. Alt.: la domanda sopra la copertura «Non collegato» (tocca la struttura del guscio) | Confermata (30/12/2026) | DFE-69, DFE-92 |
 
 ## Passi
 
@@ -261,13 +261,21 @@ di P9 e P10.
 - Stato: Da fare
 - Specifiche: —
 - Cosa: DFE-93, DFE-94, DFE-95 (richiesta dell'utente del 30/12/2026).
-- File: `lib/app.dart`, `lib/core/navigazione/`, `lib/core/connessione/`, `lib/features/utenze/`,
-  `lib/features/dispositivi/`, `test/`.
+- File: `lib/app.dart`, `lib/core/navigazione/`, `lib/features/utenze/`, `lib/features/dispositivi/`,
+  `test/`.
 - Fatto quando: test su «X» ed «Esci» con e senza dati scritti, con una scrittura in corso, al
-  login, senza collegamento e con i moduli di DFE-94; una domanda sola anche premendo due volte;
-  `verifica` e `integrazione` passano; rilettura; prova a mano.
-- Note per riprendere: oggi si registrano in `ModuloAperto` solo «Nuovo donatore» e le finestre
-  della scheda; la «X» passa da `_chiusura` in `app.dart`, «Esci» da `BloccoUtente`.
+  login e con i moduli di DFE-94; senza collegamento si chiude ancora subito; una domanda sola anche
+  premendo due volte; `verifica` e `integrazione` passano; rilettura; prova a mano.
+- Note per riprendere: nessun codice scritto.
+  - La «X» passa da `_chiusura` in `app.dart` (il ramo senza collegamento non si tocca), «Esci» da
+    `BloccoUtente`. Con una scrittura in corso vale `confermaSeScritturaInCorso`; altrimenti
+    `confermaAbbandono`, che con `ModuloPulito` risponde subito di sì: lì va la domanda generica,
+    ma non per `Uscita.pagina` (menu e «Indietro» restano come sono).
+  - `ModuloAperto` tiene un modulo per volta; oggi si registrano solo «Nuovo donatore» e
+    `FinestraScheda`. Da aggiungere (DFE-94): `finestra_modulo.dart` e `finestra_codice.dart` in
+    `utenze`, `finestra_nome_pc.dart` in `dispositivi`.
+  - Da aggiornare le prove che oggi si aspettano una «X» senza domande, per esempio in
+    `pagina_utenze_test.dart` e `pagina_modifica_test.dart`.
 
 ### P7 – Consensi e periodi
 - Stato: Da fare
@@ -377,3 +385,4 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 29/12/2026 | P6 | Finestre di modifica per sezione, «Cambia stato», «Verifica età fertile» e «Togli il segno», con il caso di integrazione. `scripts\integrazione.ps1` passa (52 prove). Rilettura con un modello più potente fatta e corretta (comune già scritto cambiato da un Invio, esito che restava dopo «Annulla», conferma su «Apri la scheda»): dopo le correzioni `scripts\verifica.ps1` passa (740 test), integrazione non rieseguita (cambiano solo l'interfaccia e le prove dei widget). Manca la prova a mano | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |
 | 30/12/2026 | P6 | Dalla prova a mano: l'avviso sull'età fertile che si svuota passa dal testo sotto il campo a un riquadro. Superati gli altri punti. `scripts\verifica.ps1` passa (740 test); integrazione non rieseguita (cambia solo l'interfaccia). Manca il punto 5 | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |
 | 30/12/2026 | P6 | Prova a mano superata (riferita dall'utente): P6 **Fatto**. `scripts\integrazione.ps1` passa (52 prove) sul codice finale, dopo `scripts\verifica.ps1` (740 test). Aggiunte la richiesta R-11 e il passo P6-bis con DFE-93 … DFE-95 in proposta | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |
+| 30/12/2026 | P6-bis | Commit di P6 fatto (riferito dall'utente). Confermate DFE-93 e DFE-94; per DFE-95 scelta l'alternativa (senza collegamento la «X» chiude subito). Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni sulla conferma all'uscita` |
