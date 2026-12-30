@@ -6,10 +6,10 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P6-ter – Appunti alla chiusura (**Da fare**: DFE-96 in proposta). P1, P2, P3, P4,
-  P5, P6 e P6-bis sono **Fatto**.
-- Prossima azione: l'utente decide DFE-96; poi il codice di P6-ter e, dopo, P7.
-- In attesa dell'utente: la conferma di DFE-96 e il via libera al codice di P6-ter.
+- Passo corrente: P7 – Consensi e periodi (**Da fare**). P1, P2, P3, P4, P5, P6, P6-bis e P6-ter
+  sono **Fatto**, con i commit di P6, P6-bis e P6-ter fatti.
+- Prossima azione: P7, leggendo le sue note e, in P6 e P6-bis, quelle «Per P7 e P8».
+- In attesa dell'utente: il via libera al codice di P7.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -88,7 +88,7 @@ di P9 e P10.
 | DFE-93 | Da quali uscite, e con che messaggio quando non c'è niente in sospeso? (richiesta dell'utente dalla prova di P6: la conferma c'è sempre) | «X» e Alt+F4: «Chiudere Fratres Manager?», «Resta» / «Chiudi»; «Esci»: «Uscire dal gestionale?», «Resta» / «Esci»; anche alla schermata di accesso. Dove oggi c'è un messaggio che dice che cosa si perde, resta quello, senza seconda domanda. Non chiedono le uscite che non decide l'operatore (sessione terminata dal Server) e il cambio di pagina. Alt.: solo la «X»; nessuna domanda al login | Confermata (30/12/2026) | DFE-42, DFE-81 |
 | DFE-94 | I moduli che oggi perdono dati senza dirlo | Messaggio che dice che cosa si perde anche per «Nuova utenza» e «Modifica utenza», nome del PC e codice di primo accesso a schermo (non si può rileggere). Alt.: lì solo il messaggio generico | Confermata (30/12/2026) | DFE-59, DFE-81 |
 | DFE-95 | La «X» senza collegamento | La «X» e Alt+F4 continuano a chiudere subito, anche con dati scritti: DFE-69 e DFE-92 restano, ed è l'unica eccezione a DFE-93. Alt.: la domanda sopra la copertura «Non collegato» (tocca la struttura del guscio) | Confermata (30/12/2026) | DFE-69, DFE-92 |
-| DFE-96 | Il codice di primo accesso copiato resta negli appunti se si chiude l'app con la sua finestra aperta (dalla prova a mano di P6-bis) | Prima di ogni chiusura, anche senza collegamento, l'app aspetta (al massimo 1 s, dentro i 3 s di DFE-42) che gli appunti si svuotino, se contengono ancora il codice. Con «Resta» non si toccano. La finestra registra solo l'azione di pulizia: il codice resta suo (DFE-59). Alt.: svuotare dal C++ quando la finestra di Windows si chiude (non dipende da Dart, ma le prove automatiche non lo coprono); lasciare com'è, avvisando nella domanda | Proposta | DFE-59, DFE-74, DFE-42, DFE-95 |
+| DFE-96 | Il codice di primo accesso copiato resta negli appunti se si chiude l'app con la sua finestra aperta, ed **è ancora valido**: il Server non sa della chiusura (lo annullano solo l'uso, un codice nuovo, la reimpostazione o la riattivazione; la disattivazione ne impedisce l'uso) | La domanda di chiusura resta con le sue due frasi, senza avviso sugli appunti (scelto dall'utente il 30/12/2026). Prima di chiudere, anche senza collegamento, l'app aspetta che gli appunti si svuotino, se contengono ancora il codice. Alt.: lasciare com'è; annullare il codice generandone uno nuovo (annullerebbe anche uno già consegnato, e non funziona senza collegamento) | Confermata (30/12/2026) | DFE-59, DFE-74, DFE-95, D-156 |
 
 ## Passi
 
@@ -299,20 +299,27 @@ di P9 e P10.
     7. A 150 %: la domanda e i pulsanti si vedono interi.
 
 ### P6-ter – Appunti alla chiusura
-- Stato: Da fare
+- Stato: Fatto (30/12/2026)
 - Specifiche: 7.8
 - Cosa: DFE-96.
 - File: `lib/app.dart`, `lib/core/navigazione/`, `lib/features/utenze/`, `test/`.
-- Fatto quando: test su «X» con e senza collegamento, seconda «X» durante l'uscita, altro testo negli
-  appunti, «Resta», canale degli appunti che non risponde (si chiude lo stesso); `verifica` passa;
-  rilettura; prova a mano con Ctrl+V nel Blocco note, con il backend acceso e spento.
-- Note per riprendere: nessun codice scritto.
-  - Oggi gli appunti si svuotano solo in `dispose` di `FinestraCodice`, senza attesa: chiudendo l'app
-    il processo termina prima, o la finestra non viene eliminata. `svuota` in
-    `appunti_riservati.cpp` risponde a svuotamento fatto: basta aspettarla.
-  - Nelle prove gli appunti si leggono nel `then` di `handleRequestAppExit()`, con un canale finto
-    lento: dopo `lascia()` passerebbero anche con il difetto.
+- Fatto quando: test su «X» con e senza collegamento, seconda «X» durante lo svuotamento, altro
+  testo negli appunti, «Resta», canale degli appunti che non risponde (si chiude lo stesso);
+  `verifica` passa; rilettura; prova a mano con Ctrl+V nel Blocco note, con il backend acceso e
+  spento.
+- Note per riprendere: codice, prove e rilettura fatti; prova a mano superata in tutti i punti
+  (riferita dall'utente il 30/12/2026).
+  - Un modulo dice che cosa fare prima della chiusura in `ModuloAperto.registra`
+    (`primaDiChiudere`); `app.dart` lo avvia prima dell'uscita e lo aspetta al massimo 1 s
+    (`limitePrimaDiChiudere`), anche senza collegamento. Il codice resta nella finestra.
   - Resta fuori l'arresto forzato dell'app (e di Windows).
+  - Prova a mano, con un'utenza inventata:
+    1. Codice a schermo, «Copia», «X», «Resta»: Ctrl+V nel Blocco note incolla ancora.
+    2. «X», «Chiudi comunque», Ctrl+V: non incolla il codice.
+    3. Di nuovo codice e «Copia», poi backend spento: comparsa la copertura, «X»; Ctrl+V non
+       incolla il codice.
+    4. Codice, «Copia», poi si copia una parola nel Blocco note, «X», «Chiudi comunque»: Ctrl+V
+       incolla ancora la parola.
 
 ### P7 – Consensi e periodi
 - Stato: Da fare
@@ -382,7 +389,7 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | R-9 | `GET /donatori/{id}` dà `idoneo_oggi` e `prima_data_utile` anche a un donatore NON_ATTIVO | La scheda direbbe insieme «Non attivo» e «Idoneo oggi: Sì» (P4, DFE-89) | Risolta (29/12/2026): in `develop` del backend e nel suo README, «Idoneità nella scheda» (D-507) |
 | R-10 | `prima_data_utile` della scheda può essere passata, anche prima di un periodo in corso; la risposta non dice quale «oggi» ha usato | La scheda deve dare la prima data utile da oggi in poi e dire a che giorno si riferisce (DFE-90) | Risolta (29/12/2026): in `develop` del backend (D-508); client adeguato |
 | R-8 | Il database delle prove di integrazione non ha comuni né ospedali (arrivano con la migrazione) | Senza, comune di nascita e strutture diverse dalla sede non si provano contro il Server vero (P4, P5, P8): basta qualche riga sintetica in `prepara` | Risolta (28/12/2026): nel README del backend (suo P15) |
-| R-11 | La migrazione non scrive mai `da_rivedere` | I Requisiti (12.1) dicono che le schede da ricontrollare dopo le decisioni sui casi dubbi portano il segno; il client lo mostra e lo toglie | Aperta (30/12/2026): per robustezza, da portare nel backend; all'avvio non si aspettano schede da ricontrollare |
+| R-11 | La migrazione non scrive mai `da_rivedere` | I Requisiti (12.1) dicono che le schede da ricontrollare dopo le decisioni sui casi dubbi portano il segno; il client lo mostra e lo toglie | Sospesa (30/12/2026): da riprendere prima della migrazione definitiva (dopo, l'API permette solo di togliere il segno); all'avvio non si aspettano schede da ricontrollare |
 
 R-9 è fatta (29/12/2026) e il client è adeguato: di un non attivo la scheda non mostra «Prima
 data utile» né «Idoneo oggi».
@@ -425,3 +432,8 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 30/12/2026 | P6-bis | Commit di P6 fatto (riferito dall'utente). Confermate DFE-93 e DFE-94; per DFE-95 scelta l'alternativa (senza collegamento la «X» chiude subito). Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni sulla conferma all'uscita` |
 | 30/12/2026 | P6-bis | Domanda di conferma a ogni uscita con «Esci», «X» e Alt+F4 (DFE-93), messaggio su ciò che si perde anche nelle finestre di utenze, codice e nome del PC (DFE-94), senza collegamento invariato (DFE-95). `scripts\verifica.ps1` passa (770 test), `scripts\integrazione.ps1` passa (52 prove). Rilettura con un modello più potente fatta. Manca la prova a mano | `feat(navigazione): chiede conferma a ogni uscita dal gestionale` |
 | 30/12/2026 | P6-bis | Prova a mano superata (riferita dall'utente): P6-bis **Fatto**. Il codice di primo accesso resta negli appunti chiudendo l'app con la sua finestra aperta: aggiunti il passo P6-ter e DFE-96 in proposta. Solo documentazione, verifica non rieseguita | `docs(piani): chiude il passo P6-bis di FE-2` |
+| 30/12/2026 | P6-ter | Per DFE-96 scelta l'alternativa: la domanda di chiusura avvisa che il codice copiato resta negli appunti. `scripts\verifica.ps1` passa (770 test); integrazione non rieseguita (cambia solo un testo dell'interfaccia). Rilettura con un modello più potente fatta. Manca la prova a mano | `feat(utenze): avvisa alla chiusura che il codice copiato resta negli appunti` |
+| 30/12/2026 | — | R-11 sospesa, da riprendere prima della migrazione definitiva. Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): sospende la richiesta R-11` |
+| 30/12/2026 | P6-ter | Su richiesta dell'utente la domanda di chiusura torna alle sue due frasi, senza avviso sugli appunti. Chiarito sul backend che il codice non consegnato resta valido: DFE-96 di nuovo in proposta. `scripts\verifica.ps1` passa (770 test) | `docs(piani): aggiorna la decisione sul codice negli appunti` |
+| 30/12/2026 | P6-ter | Confermata DFE-96: prima di chiudere, anche senza collegamento, l'app toglie dagli appunti il codice copiato. Prove che riproducono il difetto, poi corrette. `scripts\verifica.ps1` passa (776 test), `scripts\integrazione.ps1` passa (52 prove). Rilettura con un modello più potente fatta. Manca la prova a mano | `fix(utenze): toglie il codice di primo accesso dagli appunti alla chiusura` |
+| 30/12/2026 | P6-ter | Prova a mano superata e commit di P6, P6-bis e P6-ter fatti (riferiti dall'utente): P6-ter **Fatto**. Si riprende da P7. Solo documentazione, verifica non rieseguita | `docs(piani): chiude il passo P6-ter di FE-2` |

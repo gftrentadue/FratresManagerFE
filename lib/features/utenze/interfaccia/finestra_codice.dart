@@ -107,7 +107,8 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
   @override
   void initState() {
     super.initState();
-    _modulo = ref.read(moduloApertoProvider)..registra(_statoModulo);
+    _modulo = ref.read(moduloApertoProvider)
+      ..registra(_statoModulo, primaDiChiudere: _svuotaAppunti);
     _invia();
   }
 
@@ -117,6 +118,13 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
     if (_consegnato) return const ModuloPulito();
     if (_inCorso) return const ModuloInInvio();
     return _codice == null ? const ModuloPulito() : _codiceASchermo;
+  }
+
+  /// Toglie dagli appunti il codice copiato, se è ancora lì (DFE-59). Vale
+  /// quando la finestra sparisce e prima che l'app si chiuda (DFE-96).
+  Future<void> _svuotaAppunti() {
+    final copiato = _copiato ? _codice?.perLaCopia : null;
+    return copiato == null ? Future.value() : svuotaAppuntiSe(copiato);
   }
 
   /// Un nuovo codice, dopo un errore: l'operatore lo chiede di nuovo.
@@ -169,10 +177,8 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
   @override
   void dispose() {
     _modulo.togli(_statoModulo);
-    // Il codice non resta negli appunti dopo la consegna (DFE-59): si svuotano
-    // solo se contengono ancora lui.
-    final copiato = _copiato ? _codice?.perLaCopia : null;
-    if (copiato != null) unawaited(svuotaAppuntiSe(copiato));
+    // Il codice non resta negli appunti dopo la consegna (DFE-59).
+    unawaited(_svuotaAppunti());
     super.dispose();
   }
 

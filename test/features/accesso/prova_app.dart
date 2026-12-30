@@ -129,10 +129,11 @@ Future<void> passiBrevi(WidgetTester tester) async {
 }
 
 /// Risponde alla domanda di uscita (DFE-93) con il pulsante [etichetta]:
-/// «Esci» o «Chiudi».
+/// «Esci», «Chiudi», «Chiudi comunque» o «Resta».
 Future<void> confermaDomanda(WidgetTester tester, String etichetta) async {
   await passiBrevi(tester);
-  await tester.tap(find.widgetWithText(FilledButton, etichetta));
+  final pulsante = etichetta == 'Resta' ? TextButton : FilledButton;
+  await tester.tap(find.widgetWithText(pulsante, etichetta));
   await tester.pump();
 }
 

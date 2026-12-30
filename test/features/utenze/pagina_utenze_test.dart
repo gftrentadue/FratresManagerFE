@@ -1475,10 +1475,12 @@ void main() {
   });
 
   group('decisioni confermate dopo la rilettura dell\'Advisor (18/12/2026)', () {
-    /// Appunti finti: la prima voce è quello che c'è dentro.
+    /// Appunti finti: la prima voce è quello che c'è dentro. Con
+    /// [primaDiSvuotare] lo svuotamento finisce solo quando finisce lei.
     ({String? Function() testo, void Function(String?) imposta}) appunti(
-      WidgetTester tester,
-    ) {
+      WidgetTester tester, {
+      Future<void> Function()? primaDiSvuotare,
+    }) {
       String? contenuto;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
@@ -1495,7 +1497,10 @@ void main() {
           if (chiamata.method == 'copia') {
             contenuto = chiamata.arguments as String;
           }
-          if (chiamata.method == 'svuota') contenuto = null;
+          if (chiamata.method == 'svuota') {
+            await primaDiSvuotare?.call();
+            contenuto = null;
+          }
           return null;
         },
       );
@@ -1934,6 +1939,131 @@ void main() {
 
         expect(find.text('Abbandonare la nuova utenza?'), findsNothing);
         expect(risposta, AppExitResponse.exit);
+      });
+    });
+
+    group('la «X» con il codice copiato svuota gli appunti (DFE-96)', () {
+      const codice = 'Qx7mK2pL';
+      Future<void> lento() =>
+          Future<void>.delayed(const Duration(milliseconds: 600));
+
+      Future<(ProviderContainer, ServerPerPercorso)> copiato(
+        WidgetTester tester, {
+        Map<String, List<Esito>> altri = const {},
+      }) async {
+        final entrato = await _entra(
+          tester,
+          altri: {
+            'POST /utenti/$_idAnna/codice-primo-accesso': [
+              Risponde.json({'codice_primo_accesso': codice}),
+            ],
+            'POST /accesso/uscita': [const Risponde(204, '')],
+            ...altri,
+          },
+        );
+        await _apriRiga(tester, 'Neri Anna');
+        await _tocca(tester, _pulsante('Genera codice'));
+        await _tocca(tester, _pulsante('Copia'));
+        return entrato;
+      }
+
+      /// La «X»: tiene la risposta e che cosa c'era negli appunti quando è
+      /// arrivata, cioè quando l'app si sarebbe chiusa.
+      List<(AppExitResponse, String?)> chiudi(String? Function() appunti) {
+        final risposte = <(AppExitResponse, String?)>[];
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then(
+            (r) => risposte.add((r, appunti())),
+          ),
+        );
+        return risposte;
+      }
+
+      testWidgets('con il collegamento: chiude a appunti vuoti', (
+        tester,
+      ) async {
+        final a = appunti(tester, primaDiSvuotare: lento);
+        await copiato(tester);
+        expect(a.testo(), codice);
+
+        final risposte = chiudi(a.testo);
+        await confermaDomanda(tester, 'Chiudi comunque');
+        await lascia(tester);
+
+        expect(risposte, [(AppExitResponse.exit, null)]);
+        // Anche la finestra, sparendo con l'uscita, chiede di svuotare.
+        await lascia(tester);
+      });
+
+      testWidgets('senza collegamento: chiude subito, a appunti vuoti', (
+        tester,
+      ) async {
+        final a = appunti(tester, primaDiSvuotare: lento);
+        final (_, server) = await copiato(tester);
+        for (var i = 0; i < 6; i++) {
+          server.programma('GET /stato', Fallisce.connessione());
+        }
+        await avanza(tester, const Duration(seconds: 12));
+        expect(find.text('Server non raggiungibile'), findsOneWidget);
+
+        final risposte = chiudi(a.testo);
+        await lascia(tester);
+
+        expect(risposte, [(AppExitResponse.exit, null)]);
+      });
+
+      testWidgets('una seconda «X» durante lo svuotamento lo aspetta', (
+        tester,
+      ) async {
+        final a = appunti(tester, primaDiSvuotare: lento);
+        await copiato(tester);
+
+        final prima = chiudi(a.testo);
+        await confermaDomanda(tester, 'Chiudi comunque');
+        await tester.pump(const Duration(milliseconds: 100));
+        final seconda = chiudi(a.testo);
+        await lascia(tester);
+
+        expect(prima, [(AppExitResponse.exit, null)]);
+        expect(seconda, [(AppExitResponse.exit, null)]);
+      });
+
+      testWidgets('«Resta» non li tocca', (tester) async {
+        final a = appunti(tester);
+        await copiato(tester);
+
+        final risposte = chiudi(a.testo);
+        await confermaDomanda(tester, 'Resta');
+        await lascia(tester);
+
+        expect(risposte, [(AppExitResponse.cancel, codice)]);
+      });
+
+      testWidgets('se negli appunti c\'è altro, resta', (tester) async {
+        final a = appunti(tester);
+        await copiato(tester);
+        a.imposta('altro testo copiato dopo');
+
+        final risposte = chiudi(a.testo);
+        await confermaDomanda(tester, 'Chiudi comunque');
+        await lascia(tester);
+
+        expect(risposte, [(AppExitResponse.exit, 'altro testo copiato dopo')]);
+      });
+
+      testWidgets('se gli appunti non rispondono si chiude lo stesso, dopo '
+          'un secondo', (tester) async {
+        final mai = Completer<void>();
+        final a = appunti(tester, primaDiSvuotare: () => mai.future);
+        await copiato(tester);
+
+        final risposte = chiudi(a.testo);
+        await confermaDomanda(tester, 'Chiudi comunque');
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(risposte, isEmpty, reason: 'aspetta gli appunti');
+
+        await lascia(tester);
+        expect(risposte, [(AppExitResponse.exit, codice)]);
       });
     });
 

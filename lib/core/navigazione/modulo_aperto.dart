@@ -43,18 +43,32 @@ const abbandonoModificaIncerta = ModuloDaConfermare(
 /// quando sparisce. Una alla volta: è quella in primo piano.
 class ModuloAperto {
   StatoModulo Function()? _stato;
+  Future<void> Function()? _primaDiChiudere;
 
   /// Una domanda di uscita è già a schermo: non se ne apre una seconda.
   bool domandaAperta = false;
 
   StatoModulo get stato => _stato?.call() ?? const ModuloPulito();
 
-  void registra(StatoModulo Function() stato) => _stato = stato;
+  /// Con [primaDiChiudere] il modulo dice che cosa fare prima che l'app si
+  /// chiuda: chiudendo l'app il suo `dispose` non fa in tempo (DFE-96).
+  void registra(
+    StatoModulo Function() stato, {
+    Future<void> Function()? primaDiChiudere,
+  }) {
+    _stato = stato;
+    _primaDiChiudere = primaDiChiudere;
+  }
 
   /// Toglie [stato], se è ancora quello registrato.
   void togli(StatoModulo Function() stato) {
-    if (_stato == stato) _stato = null;
+    if (_stato != stato) return;
+    _stato = null;
+    _primaDiChiudere = null;
   }
+
+  /// Esegue ciò che il modulo aperto vuole fare prima della chiusura.
+  Future<void> primaDiChiudere() => _primaDiChiudere?.call() ?? Future.value();
 }
 
 final moduloApertoProvider = Provider<ModuloAperto>((ref) => ModuloAperto());

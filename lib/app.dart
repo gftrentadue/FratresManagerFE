@@ -36,6 +36,9 @@ import 'features/utenze/interfaccia/pagina_utenze.dart';
 const percorsoAccesso = '/accesso';
 const percorsoPrimoAccesso = '/accesso/primo';
 
+/// Quanto si aspetta, al massimo, ciò che va fatto prima di chiudere (DFE-96).
+const limitePrimaDiChiudere = Duration(seconds: 1);
+
 /// Dove mandare chi chiede [dove] (DFE-38, DFE-51), o `null` se può restare.
 ///
 /// Senza sessione ([ruolo] `null`) si vede solo l'accesso (e, dopo il 409, la
@@ -175,6 +178,9 @@ class _StatoApp extends ConsumerState<App> {
   /// chiede di nuovo.
   bool _chiusuraConfermata = false;
 
+  /// Ciò che si sta facendo prima di chiudere: una seconda «X» aspetta questo.
+  Future<void>? _primaDiChiudere;
+
   @override
   void initState() {
     super.initState();
@@ -217,16 +223,27 @@ class _StatoApp extends ConsumerState<App> {
     return true;
   }
 
+  /// Va avviato prima dell'uscita, che può togliere la finestra che ha
+  /// qualcosa da fare, e aspettato prima di rispondere (DFE-96). Sta dentro il
+  /// tempo dell'uscita, perché parte insieme a lei.
+  Future<void> _avviaPrimaDiChiudere() => _primaDiChiudere ??= ref
+      .read(moduloApertoProvider)
+      .primaDiChiudere()
+      .timeout(limitePrimaDiChiudere, onTimeout: () {});
+
   /// La «X» e Alt+F4: si chiede conferma (DFE-93), poi prima di chiudere si
-  /// prova l'uscita, al massimo [limiteUscita] (DFE-42).
+  /// svuotano gli appunti (DFE-96) e si prova l'uscita, al massimo
+  /// [limiteUscita] (DFE-42).
   Future<AppExitResponse> _chiusura() async {
     // Senza collegamento si chiude subito, anche con la domanda già aperta:
     // starebbe sotto la copertura, senza modo di rispondere (DFE-69, DFE-95).
     if (ref.read(connessioneProvider).coperto) {
+      final prima = _avviaPrimaDiChiudere();
       // Aspetta solo un'uscita già partita.
       await ref
           .read(servizioAccessoProvider.notifier)
           .uscitaPerChiusura(collegato: false);
+      await prima;
       return AppExitResponse.exit;
     }
     if (!_chiusuraConfermata) {
@@ -256,11 +273,13 @@ class _StatoApp extends ConsumerState<App> {
       if (!procedi) return AppExitResponse.cancel;
       _chiusuraConfermata = true;
     }
+    final prima = _avviaPrimaDiChiudere();
     await ref
         .read(servizioAccessoProvider.notifier)
         .uscitaPerChiusura(
           collegato: ref.read(connessioneProvider) == const Collegato(),
         );
+    await prima;
     return AppExitResponse.exit;
   }
 
