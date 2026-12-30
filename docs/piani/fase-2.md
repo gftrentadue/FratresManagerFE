@@ -6,10 +6,10 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P6 – Modifica, stato e segni (**In corso**: codice e prove automatiche fatti, manca
-  la prova a mano). P1, P2, P3, P4 e P5 sono **Fatto**.
-- Prossima azione: la prova a mano di P6 (note di P6); superata, P6 passa a **Fatto** e si va a P7.
-- In attesa dell'utente: la prova a mano di P6 e il commit.
+- Passo corrente: P6-bis – Conferma all'uscita (**Da fare**: decisioni DFE-93, DFE-94 e DFE-95 in
+  proposta). P1, P2, P3, P4, P5 e P6 sono **Fatto**.
+- Prossima azione: confermate le decisioni e dato il via libera, il codice di P6-bis; poi P7.
+- In attesa dell'utente: il commit di P6; la conferma di DFE-93 … DFE-95 e il via libera a P6-bis.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -85,6 +85,9 @@ di P9 e P10.
 | DFE-90 | Quale data utile mostra la scheda, e dove sta l'indisponibilità personale (dalla prova a mano di P4) | La prima data utile **da oggi in poi**, calcolata dal Server solo per la scheda, senza «può essere già passata»; «non disponibile fino al» dentro «Stato», senza la riga «Disponibilità». Oggi la data è quella della regola, anche passata e anche prima di un periodo in corso. La data richiede il backend (R-10) e rivede D-293; l'elenco da contattare continua a usare quella di oggi. Alt.: lasciare tutto, con un'etichetta più chiara; non mostrare le date passate. La data di oggi (del PC) sta nella barra in fondo, su tutte le schermate (chiesto dall'utente) | Confermata (29/12/2026) | 6.5, D-293, DFE-35, DFE-80 |
 | DFE-91 | Che cosa mostra «Età fertile» in «Nuovo donatore», perché sia allineata a ciò che salva il Server (il backend non cambia) | Il campo c'è solo con sesso F, con un messaggio sempre visibile sotto. **Meno di 48 anni:** mostra «Sì», senza voce vuota, con «Consigliato: SÌ (meno di 48 anni).»; il «Sì» non si invia (il Server lo mette senza data di verifica), si invia solo il «No». **48 anni compiuti o più:** vuoto, con «Da verificare alla prima occasione.». **Senza data di nascita:** vuoto, con «Manca la data di nascita: da verificare alla prima occasione.». Dopo una scelta che si invia il messaggio è «Risulterà verificata oggi». Gli anni si contano come nel Server (29 febbraio → 1° marzo). Alt.: info-button con tooltip; inviare anche il «Sì» scelto di nuovo (registra una verifica); «Sì (automatico)» come voce vuota | Confermata (29/12/2026) | 6.2, Requisiti 4.3, D-209, D-236 |
 | DFE-92 | La «X» senza collegamento con dati scritti in un modulo | Come DFE-69, che però è stata decisa per una scrittura in corso: la «X» e Alt+F4 chiudono subito e i dati scritti si perdono. Alt.: la domanda sopra la copertura «Non collegato» (tocca la struttura del guscio) | Confermata (29/12/2026) | DFE-69, DFE-81 |
+| DFE-93 | Da quali uscite, e con che messaggio quando non c'è niente in sospeso? (richiesta dell'utente dalla prova di P6: la conferma c'è sempre) | «X» e Alt+F4: «Chiudere Fratres Manager?», «Resta» / «Chiudi»; «Esci»: «Uscire dal gestionale?», «Resta» / «Esci»; anche alla schermata di accesso. Dove oggi c'è un messaggio che dice che cosa si perde, resta quello, senza seconda domanda. Non chiedono le uscite che non decide l'operatore (sessione terminata dal Server) e il cambio di pagina. Alt.: solo la «X»; nessuna domanda al login | Proposta (30/12/2026) | DFE-42, DFE-81 |
+| DFE-94 | I moduli che oggi perdono dati senza dirlo | Messaggio che dice che cosa si perde anche per «Nuova utenza» e «Modifica utenza», nome del PC e codice di primo accesso a schermo (non si può rileggere). Alt.: lì solo il messaggio generico | Proposta (30/12/2026) | DFE-59, DFE-81 |
+| DFE-95 | La «X» senza collegamento | La domanda compare anche con «Non collegato», sopra la copertura, e con dati scritti dice che andranno persi. Rivede DFE-69 e DFE-92. Alt.: senza collegamento si continua a chiudere subito | Proposta (30/12/2026) | DFE-69, DFE-92 |
 
 ## Passi
 
@@ -202,7 +205,7 @@ di P9 e P10.
     nessun comune si trova o l'elenco non risponde: dice di correggere o lasciare vuoto.
 
 ### P6 – Modifica, stato e segni
-- Stato: In corso (29/12/2026)
+- Stato: Fatto (30/12/2026)
 - Specifiche: 5.2, 6.2, 6.6, 7.3
 - Cosa: finestre di modifica per sezione e azioni di DFE-81 e DFE-82.
 - File: `lib/features/anagrafica/`, `test/`, `test_integrazione/casi/`.
@@ -231,6 +234,11 @@ di P9 e P10.
   - Limite delle prove: l'integrazione dimostra che il Server accetta i due corpi che tolgono i
     segni, non che tolga un segno presente (l'API non li crea): lo copre la prova a mano. L'avviso di
     prenotazione annullata è invece provato sul Server vero.
+  - Prova a mano superata (riferita dall'utente il 30/12/2026). Al punto 5 l'avviso c'era ma
+    passava inosservato (testo grigio sotto «Sesso»): ora è in un riquadro. Rimettendo «Femmina»
+    l'età fertile resta vuota, come vogliono le Specifiche 6.2.
+  - «Da rivedere» (Requisiti 4.1 e 12.1, Specifiche 5.2): la migrazione del backend non lo scrive
+    ancora (R-11).
   - Prova a mano, con dati inventati (`.\scripts\donatori_prova.ps1` mette i due segni su
     «Senzadata Piero»):
     1. «D'Àlbero Giulia», «Modifica» in Anagrafica: «Salva» è spento; si cambia il nome e si salva
@@ -240,13 +248,26 @@ di P9 e P10.
        scrive «Castro», si sceglie uno dei due e si salva.
     4. Dati sanitari: gruppo, «Solo weekend», note. «Verifica età fertile»: «Sì» o «No», e la data
        della verifica è quella di oggi.
-    5. Anagrafica, sesso «Maschio»: avviso su «Età fertile»; salvando si svuota. Poi si rimette
-       «Femmina».
+    5. «Verifica età fertile» (se il dato è vuoto non c'è niente da avvisare), poi Anagrafica,
+       sesso «Maschio»: compare il riquadro, e salvando il dato si svuota. Rimettendo «Femmina»
+       resta «—», con il segno «età fertile da verificare».
     6. «Cambia stato», «Non attivo»: senza motivo non passa; con il motivo, avviso, «Conferma»,
        «Stato cambiato.». Poi di nuovo «Attivo».
     7. «Senzadata Piero»: si tolgono i due segni, con conferma; i due pulsanti spariscono.
     8. Con una finestra aperta e dati scritti, la «X»: chiede, e «Resta» li tiene.
     9. A 150 %, le finestre si scorrono e i pulsanti si raggiungono.
+
+### P6-bis – Conferma all'uscita
+- Stato: Da fare
+- Specifiche: —
+- Cosa: DFE-93, DFE-94, DFE-95 (richiesta dell'utente del 30/12/2026).
+- File: `lib/app.dart`, `lib/core/navigazione/`, `lib/core/connessione/`, `lib/features/utenze/`,
+  `lib/features/dispositivi/`, `test/`.
+- Fatto quando: test su «X» ed «Esci» con e senza dati scritti, con una scrittura in corso, al
+  login, senza collegamento e con i moduli di DFE-94; una domanda sola anche premendo due volte;
+  `verifica` e `integrazione` passano; rilettura; prova a mano.
+- Note per riprendere: oggi si registrano in `ModuloAperto` solo «Nuovo donatore» e le finestre
+  della scheda; la «X» passa da `_chiusura` in `app.dart`, «Esci» da `BloccoUtente`.
 
 ### P7 – Consensi e periodi
 - Stato: Da fare
@@ -316,6 +337,7 @@ Non si modificano file del backend da questo piano: l'utente decide se e dove po
 | R-9 | `GET /donatori/{id}` dà `idoneo_oggi` e `prima_data_utile` anche a un donatore NON_ATTIVO | La scheda direbbe insieme «Non attivo» e «Idoneo oggi: Sì» (P4, DFE-89) | Risolta (29/12/2026): in `develop` del backend e nel suo README, «Idoneità nella scheda» (D-507) |
 | R-10 | `prima_data_utile` della scheda può essere passata, anche prima di un periodo in corso; la risposta non dice quale «oggi» ha usato | La scheda deve dare la prima data utile da oggi in poi e dire a che giorno si riferisce (DFE-90) | Risolta (29/12/2026): in `develop` del backend (D-508); client adeguato |
 | R-8 | Il database delle prove di integrazione non ha comuni né ospedali (arrivano con la migrazione) | Senza, comune di nascita e strutture diverse dalla sede non si provano contro il Server vero (P4, P5, P8): basta qualche riga sintetica in `prepara` | Risolta (28/12/2026): nel README del backend (suo P15) |
+| R-11 | La migrazione non scrive mai `da_rivedere` | I Requisiti (12.1) dicono che le schede da ricontrollare dopo le decisioni sui casi dubbi portano il segno; il client lo mostra e lo toglie | Aperta (30/12/2026): per robustezza, da portare nel backend; all'avvio non si aspettano schede da ricontrollare |
 
 R-9 è fatta (29/12/2026) e il client è adeguato: di un non attivo la scheda non mostra «Prima
 data utile» né «Idoneo oggi».
@@ -353,3 +375,5 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 29/12/2026 | P5 | Dalla prova a mano: errore del comune di nascita che dice come andare avanti, e comuni inventati in `fratres_dev` con lo script dei donatori. `scripts\verifica.ps1` passa (685 test); integrazione non rieseguita (cambiano l'interfaccia e lo script). Prova a mano da completare | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
 | 29/12/2026 | P5 | Prova a mano superata e commit fatto (riferiti dall'utente): P5 **Fatto**. Solo documentazione, verifica non rieseguita | `docs(piani): chiude il passo P5 di FE-2` |
 | 29/12/2026 | P6 | Finestre di modifica per sezione, «Cambia stato», «Verifica età fertile» e «Togli il segno», con il caso di integrazione. `scripts\integrazione.ps1` passa (52 prove). Rilettura con un modello più potente fatta e corretta (comune già scritto cambiato da un Invio, esito che restava dopo «Annulla», conferma su «Apri la scheda»): dopo le correzioni `scripts\verifica.ps1` passa (740 test), integrazione non rieseguita (cambiano solo l'interfaccia e le prove dei widget). Manca la prova a mano | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |
+| 30/12/2026 | P6 | Dalla prova a mano: l'avviso sull'età fertile che si svuota passa dal testo sotto il campo a un riquadro. Superati gli altri punti. `scripts\verifica.ps1` passa (740 test); integrazione non rieseguita (cambia solo l'interfaccia). Manca il punto 5 | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |
+| 30/12/2026 | P6 | Prova a mano superata (riferita dall'utente): P6 **Fatto**. `scripts\integrazione.ps1` passa (52 prove) sul codice finale, dopo `scripts\verifica.ps1` (740 test). Aggiunte la richiesta R-11 e il passo P6-bis con DFE-93 … DFE-95 in proposta | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |

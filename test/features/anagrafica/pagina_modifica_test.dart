@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fratres_manager/app.dart';
 import 'package:fratres_manager/core/api/provider_api.dart';
+import 'package:fratres_manager/core/interfaccia/riquadro_messaggio.dart';
 import 'package:fratres_manager/core/navigazione/voci_menu.dart';
 import 'package:fratres_manager/features/anagrafica/interfaccia/esito_scheda.dart';
 import 'package:material_ui/material_ui.dart';
@@ -336,7 +337,7 @@ void main() {
 
     await _scegli(tester, 'Sesso', 'Maschio');
 
-    expect(find.text(avviso), findsOneWidget);
+    expect(find.widgetWithText(RiquadroMessaggio, avviso), findsOneWidget);
   });
 
   group('comune già scritto: Invio non lo cambia', () {

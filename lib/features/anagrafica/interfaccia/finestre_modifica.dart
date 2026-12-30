@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/data_api.dart';
 import '../../../core/interfaccia/campo_data.dart';
+import '../../../core/interfaccia/riquadro_messaggio.dart';
 import '../../../core/interfaccia/testo_date.dart';
 import '../../utenze/dominio/utenza.dart' show controllaNomeUtenza;
 import '../dominio/elenchi.dart';
@@ -125,13 +126,17 @@ class _StatoFinestraAnagrafica extends State<FinestraAnagrafica> {
           etichetta: 'Sesso',
           valore: _sesso,
           voci: _voci(const ['M', 'F'], _scheda.sesso, testoSesso),
-          aiuto: siSvuota
-              ? '«Età fertile» e la data della sua verifica si svuotano.'
-              : null,
           onChanged: bloccato
               ? null
               : (scelto) => setState(() => _sesso = scelto),
         ),
+        // Un riquadro e non il testo sotto il campo, che passa inosservato:
+        // rimettendo «Femmina» i due dati non tornano.
+        if (siSvuota)
+          const RiquadroMessaggio(
+            testo: '«Età fertile» e la data della sua verifica si svuotano.',
+            errore: false,
+          ),
         CampoData(
           controller: _dataNascita,
           etichetta: 'Data di nascita',
