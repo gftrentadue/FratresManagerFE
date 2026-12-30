@@ -6,10 +6,10 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P6-bis – Conferma all'uscita (**Da fare**: DFE-93, DFE-94 e DFE-95 confermate).
-  P1, P2, P3, P4, P5 e P6 sono **Fatto**, con il commit di P6 fatto.
-- Prossima azione: il codice di P6-bis, leggendo le sue note; poi P7.
-- In attesa dell'utente: il via libera al codice di P6-bis (lo sviluppo è rimandato a più avanti).
+- Passo corrente: P6-bis – Conferma all'uscita (**In corso**: codice, prove e rilettura fatti, manca
+  la prova a mano). P1, P2, P3, P4, P5 e P6 sono **Fatto**, con il commit di P6 fatto.
+- Prossima azione: la prova a mano di P6-bis (nelle sue note); poi P7.
+- In attesa dell'utente: l'esito della prova a mano di P6-bis.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -258,7 +258,7 @@ di P9 e P10.
     9. A 150 %, le finestre si scorrono e i pulsanti si raggiungono.
 
 ### P6-bis – Conferma all'uscita
-- Stato: Da fare
+- Stato: In corso (30/12/2026: manca la prova a mano)
 - Specifiche: —
 - Cosa: DFE-93, DFE-94, DFE-95 (richiesta dell'utente del 30/12/2026).
 - File: `lib/app.dart`, `lib/core/navigazione/`, `lib/features/utenze/`, `lib/features/dispositivi/`,
@@ -266,16 +266,34 @@ di P9 e P10.
 - Fatto quando: test su «X» ed «Esci» con e senza dati scritti, con una scrittura in corso, al
   login e con i moduli di DFE-94; senza collegamento si chiude ancora subito; una domanda sola anche
   premendo due volte; `verifica` e `integrazione` passano; rilettura; prova a mano.
-- Note per riprendere: nessun codice scritto.
-  - La «X» passa da `_chiusura` in `app.dart` (il ramo senza collegamento non si tocca), «Esci» da
-    `BloccoUtente`. Con una scrittura in corso vale `confermaSeScritturaInCorso`; altrimenti
-    `confermaAbbandono`, che con `ModuloPulito` risponde subito di sì: lì va la domanda generica,
-    ma non per `Uscita.pagina` (menu e «Indietro» restano come sono).
-  - `ModuloAperto` tiene un modulo per volta; oggi si registrano solo «Nuovo donatore» e
-    `FinestraScheda`. Da aggiungere (DFE-94): `finestra_modulo.dart` e `finestra_codice.dart` in
-    `utenze`, `finestra_nome_pc.dart` in `dispositivi`.
-  - Da aggiornare le prove che oggi si aspettano una «X» senza domande, per esempio in
-    `pagina_utenze_test.dart` e `pagina_modifica_test.dart`.
+- Note per riprendere: codice, prove e rilettura fatti.
+  - Le domande stanno in `conferma_chiusura.dart`: `confermaAbbandono` (quella semplice con
+    `ModuloPulito`, mai per menu e «Indietro») e `confermaSeScritturaInCorso`; tutte e due usano
+    `ModuloAperto.domandaAperta`, così ce n'è una sola. Dopo il «Chiudi» `app.dart` non chiede più
+    (`_chiusuraConfermata`), anche con l'uscita ancora in corso.
+  - Senza sessione (accesso, primo accesso) la domanda non usa `FinestraProtetta`, che si
+    toglierebbe da sola: la «X» non chiuderebbe mai.
+  - **Per P7 e P8:** ogni nuova finestra con dati si registra in `ModuloAperto`, altrimenti riceve
+    solo la domanda semplice. I testi comuni sono `abbandonoModifiche` e `abbandonoModificaIncerta`
+    (`modulo_aperto.dart`).
+  - Nelle prove «Esci» e la «X» si confermano con `esciConfermando` e `confermaDomanda`
+    (`prova_app.dart`), che fanno passare solo 200 ms.
+  - Scelte di dettaglio che DFE-94 non fissa, segnalate all'utente: «Abbandonare la nuova utenza?»,
+    «Abbandonare le modifiche?», «Non so se l'utenza è stata creata», «Non so se la modifica è stata
+    registrata», «Chiudere senza aver consegnato il codice?». Le finestre di sola conferma
+    (disattiva, reimposta, revoca…) dall'esito incerto danno la domanda semplice: DFE-94 non le
+    comprende.
+  - Prova a mano, con dati inventati:
+    1. Alla pagina di accesso: «X», «Resta»; Alt+F4, «Chiudi».
+    2. Dentro, senza finestre aperte: «Esci» e «X» chiedono; Alt+F4 due volte dà una domanda sola;
+       menu e «Indietro» non chiedono.
+    3. «Nuova utenza» vuota, «X»: domanda semplice; con un nome scritto: dice che cosa si perde, e
+       «Resta» lo tiene. Lo stesso con «Modifica» di un'utenza e, da amministratore, «Rinomina».
+    4. Codice di primo accesso a schermo, di un'utenza inventata: la «X» avvisa anche dopo «Copia».
+       Poi «Chiudi comunque» e Ctrl+V nel Blocco note: annotare se il codice si incolla ancora.
+    5. «Nuovo donatore» con dati scritti: «Esci» e «X» fanno una domanda sola, sui dati.
+    6. Backend spento e «Nuova utenza» compilata: comparsa la copertura, la «X» chiude subito.
+    7. A 150 %: la domanda e i pulsanti si vedono interi.
 
 ### P7 – Consensi e periodi
 - Stato: Da fare
@@ -386,3 +404,4 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 30/12/2026 | P6 | Dalla prova a mano: l'avviso sull'età fertile che si svuota passa dal testo sotto il campo a un riquadro. Superati gli altri punti. `scripts\verifica.ps1` passa (740 test); integrazione non rieseguita (cambia solo l'interfaccia). Manca il punto 5 | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |
 | 30/12/2026 | P6 | Prova a mano superata (riferita dall'utente): P6 **Fatto**. `scripts\integrazione.ps1` passa (52 prove) sul codice finale, dopo `scripts\verifica.ps1` (740 test). Aggiunte la richiesta R-11 e il passo P6-bis con DFE-93 … DFE-95 in proposta | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |
 | 30/12/2026 | P6-bis | Commit di P6 fatto (riferito dall'utente). Confermate DFE-93 e DFE-94; per DFE-95 scelta l'alternativa (senza collegamento la «X» chiude subito). Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni sulla conferma all'uscita` |
+| 30/12/2026 | P6-bis | Domanda di conferma a ogni uscita con «Esci», «X» e Alt+F4 (DFE-93), messaggio su ciò che si perde anche nelle finestre di utenze, codice e nome del PC (DFE-94), senza collegamento invariato (DFE-95). `scripts\verifica.ps1` passa (770 test), `scripts\integrazione.ps1` passa (52 prove). Rilettura con un modello più potente fatta. Manca la prova a mano | `feat(navigazione): chiede conferma a ogni uscita dal gestionale` |

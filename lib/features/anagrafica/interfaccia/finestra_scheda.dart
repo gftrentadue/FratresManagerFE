@@ -13,11 +13,6 @@ import '../dati/repository_donatori.dart';
 import '../dominio/scheda.dart';
 import 'esito_scheda.dart';
 
-const _abbandono = ModuloDaConfermare(
-  titolo: 'Abbandonare le modifiche?',
-  testo: 'Le modifiche non sono salvate: i dati scritti andranno persi.',
-);
-
 const _abbandonoIncerto = ModuloDaConfermare(
   titolo: 'Non so se la modifica è stata registrata',
   testo: 'Prima di ripeterla, controlla la scheda.',
@@ -100,7 +95,9 @@ class _StatoFinestraScheda extends ConsumerState<FinestraScheda> {
     if (_conclusa) return const ModuloPulito();
     if (_invio.inCorso) return const ModuloInInvio();
     if (_invio.esitoIncerto) return _abbandonoIncerto;
-    return widget.cambiati().isEmpty ? const ModuloPulito() : _abbandono;
+    return widget.cambiati().isEmpty
+        ? const ModuloPulito()
+        : abbandonoModifiche;
   }
 
   /// Porta [contesto] in vista, dopo che la finestra si è ridisegnata.

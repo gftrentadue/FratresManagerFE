@@ -7,10 +7,18 @@ import '../../../core/api/errore_api.dart';
 import '../../../core/api/provider_api.dart';
 import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
+import '../../../core/navigazione/modulo_aperto.dart';
 import '../dati/appunti_riservati.dart';
 import '../dati/repository_utenze.dart';
 import '../dominio/codice_primo_accesso.dart';
 import 'esito_finestra.dart';
+
+const _codiceASchermo = ModuloDaConfermare(
+  titolo: 'Chiudere senza aver consegnato il codice?',
+  testo:
+      'Il codice non si può rileggere: se non l\'hai consegnato, ne servirà '
+      'uno nuovo.',
+);
 
 /// L'offerta di generare il codice subito dopo creazione, reimpostazione o
 /// riattivazione (DFE-56, DFE-59). Si chiude con `true` se l'operatore vuole
@@ -92,10 +100,23 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
   bool _copiato = false;
   bool _copiaFallita = false;
 
+  /// Vero dopo «Ho consegnato il codice»: non c'è più niente da perdere.
+  bool _consegnato = false;
+  late final ModuloAperto _modulo;
+
   @override
   void initState() {
     super.initState();
+    _modulo = ref.read(moduloApertoProvider)..registra(_statoModulo);
     _invia();
+  }
+
+  /// Che cosa si perde chiudendo l'app adesso (DFE-94): il codice a schermo,
+  /// anche se copiato. Senza codice, niente.
+  StatoModulo _statoModulo() {
+    if (_consegnato) return const ModuloPulito();
+    if (_inCorso) return const ModuloInInvio();
+    return _codice == null ? const ModuloPulito() : _codiceASchermo;
   }
 
   /// Un nuovo codice, dopo un errore: l'operatore lo chiede di nuovo.
@@ -147,6 +168,7 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
 
   @override
   void dispose() {
+    _modulo.togli(_statoModulo);
     // Il codice non resta negli appunti dopo la consegna (DFE-59): si svuotano
     // solo se contengono ancora lui.
     final copiato = _copiato ? _codice?.perLaCopia : null;
@@ -245,7 +267,10 @@ class _StatoFinestraCodice extends ConsumerState<FinestraCodice> {
           actions: [
             if (codice != null)
               FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () {
+                  _consegnato = true;
+                  Navigator.of(context).pop();
+                },
                 child: const Text('Ho consegnato il codice'),
               )
             else ...[

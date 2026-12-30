@@ -19,8 +19,9 @@ calendario, prenotazioni e giornata di raccolta arrivano con le fasi successive
 
 - **Accesso.** Nome utente e password. Al primo accesso, nel campo password si scrive il codice
   ricevuto e poi si sceglie la password. Il token resta solo in memoria: a ogni avvio si rifà il
-  login. «Esci», la «X» e Alt+F4 chiudono la sessione anche sul Server, se il
-  Server risponde.
+  login. «Esci», la «X» e Alt+F4 chiedono conferma, dicendo che cosa si perde se c'è
+  qualcosa di non salvato, e chiudono la sessione anche sul Server, se il Server
+  risponde; senza collegamento la «X» chiude subito.
 - **Utenze.** Elenco con ricerca, creazione e modifica, disattivazione e riattivazione,
   reimpostazione della password, codice di primo accesso (si vede una volta sola e non resta
   nella cronologia degli appunti di Windows).
@@ -186,7 +187,7 @@ con `flutter run -d windows`.
 | 18 | Ripetere l'errore fino al blocco (su un'utenza di prova) | Messaggio di utenza bloccata; nell'elenco «Bloccata fino alle …» |
 | 19 | Ctrl +, Ctrl −, Ctrl 0 e A−/A+, anche sotto la copertura | Il testo cambia; a 150 % niente di tagliato su nessuna pagina |
 | 20 | Cambiare la dimensione, «Esci», rientrare; poi entrare con un altro utente | Ognuno ritrova la sua; alla pagina di accesso è 100 % |
-| 21 | Chiudere con la «X» e riaprire | Si rifà l'accesso; nel registro c'è l'uscita |
+| 21 | Chiudere con la «X», rispondere «Chiudi» e riaprire | Si rifà l'accesso; nel registro c'è l'uscita |
 | 22 | «X» con un salvataggio in corso; revoca di un PC con lavoro non ancora inviato | Passaggi nelle righe P7, P9 e P10 delle prove a mano del piano della fase |
 
 ### Con un secondo PC

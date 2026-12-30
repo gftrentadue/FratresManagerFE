@@ -7,10 +7,22 @@ import '../../../core/api/sessione.dart';
 import '../../../core/interfaccia/chiudi_finestra.dart';
 import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
+import '../../../core/navigazione/modulo_aperto.dart';
 import '../dati/repository_utenze.dart';
 import '../dominio/azioni_utenza.dart';
 import '../dominio/utenza.dart';
 import 'esito_finestra.dart';
+
+const _abbandonoCreazione = ModuloDaConfermare(
+  titolo: 'Abbandonare la nuova utenza?',
+  testo: 'L\'utenza non è stata creata: i dati scritti andranno persi.',
+);
+
+const _creazioneIncerta = ModuloDaConfermare(
+  titolo: 'Non so se l\'utenza è stata creata',
+  testo:
+      'Prima di crearla di nuovo, controlla l\'elenco: potrebbe già esserci.',
+);
 
 /// Creazione e modifica di un'utenza (DFE-56). Con [utenza] `null` crea.
 ///
@@ -31,6 +43,10 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
   late final TextEditingController _cognome;
   Ruolo? _ruolo;
   late final InvioScrittura _invio;
+  late final ModuloAperto _modulo;
+
+  /// Vero quando la finestra si sta chiudendo e non c'è più niente da perdere.
+  bool _conclusa = false;
 
   /// Vero dopo un «Crea utenza» o «Salva» con dati non validi: solo da lì i
   /// campi si controllano mentre si scrive (DFE-73).
@@ -50,10 +66,12 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
       ref.read(servizioScritturaProvider).nuovaOperazione,
       messaggioModificato: messaggioUtenzaModificata,
     );
+    _modulo = ref.read(moduloApertoProvider)..registra(_statoModulo);
   }
 
   @override
   void dispose() {
+    _modulo.togli(_statoModulo);
     _nome.dispose();
     _cognome.dispose();
     super.dispose();
@@ -71,6 +89,23 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
       _nomeCambiato != null ||
       _cognomeCambiato != null ||
       _ruoloCambiato != null;
+
+  /// Che cosa si perde chiudendo l'app adesso (DFE-94).
+  StatoModulo _statoModulo() {
+    if (_conclusa) return const ModuloPulito();
+    if (_invio.inCorso) return const ModuloInInvio();
+    if (_invio.esitoIncerto) {
+      return _creazione ? _creazioneIncerta : abbandonoModificaIncerta;
+    }
+    if (_creazione) {
+      final vuoto =
+          _nome.text.trim().isEmpty &&
+          _cognome.text.trim().isEmpty &&
+          _ruolo == null;
+      return vuoto ? const ModuloPulito() : _abbandonoCreazione;
+    }
+    return _qualcosaCambiato ? abbandonoModifiche : const ModuloPulito();
+  }
 
   Future<void> _salva() async {
     if (_invio.inCorso) return;
@@ -107,6 +142,7 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
     final risposta = await invio;
     if (!mounted) return;
     if (risposta != null) {
+      _conclusa = true;
       chiudiFinestra(
         context,
         EsitoFinestra(
@@ -128,6 +164,7 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
       return;
     }
     if (_invio.conflitto case final conflitto?) {
+      _conclusa = true;
       chiudiFinestra(context, EsitoFinestra(errore: conflitto));
       return;
     }
@@ -169,7 +206,11 @@ class _StatoFinestraModulo extends ConsumerState<FinestraModulo> {
       child: PopScope(
         canPop: !_invio.operazioneAperta,
         onPopInvokedWithResult: (chiusa, _) {
-          if (!chiusa) _chiudi();
+          if (chiusa) {
+            _conclusa = true;
+          } else {
+            _chiudi();
+          }
         },
         child: AlertDialog(
           scrollable: true,

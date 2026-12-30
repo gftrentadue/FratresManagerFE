@@ -15,17 +15,20 @@ class BloccoUtente extends ConsumerWidget {
 
   Future<void> _esci(BuildContext context, WidgetRef ref) async {
     final scritture = ref.read(scrittureInCorsoProvider);
-    // Una domanda sola: con una scrittura in volo vale quella (DFE-42),
-    // altrimenti quella sui dati non salvati (DFE-81). Si chiede prima di
-    // chiudere la sessione: dopo, la pagina se ne va senza domande.
+    final modulo = ref.read(moduloApertoProvider);
+    // Si chiede sempre, con una domanda sola (DFE-93): con una scrittura in
+    // volo vale quella (DFE-42), altrimenti quella sull'uscita, che dice che
+    // cosa si perde se si perde qualcosa. Si chiede prima di chiudere la
+    // sessione: dopo, la pagina se ne va senza domande.
     final procedi = scritture.ciSono
         ? await confermaSeScritturaInCorso(
             scritture: scritture,
+            modulo: modulo,
             contesto: context,
             uscita: true,
           )
         : await confermaAbbandono(
-            modulo: ref.read(moduloApertoProvider),
+            modulo: modulo,
             contesto: context,
             uscita: Uscita.utente,
           );

@@ -6,6 +6,7 @@ import '../../../core/api/provider_api.dart';
 import '../../../core/interfaccia/chiudi_finestra.dart';
 import '../../../core/interfaccia/finestra_protetta.dart';
 import '../../../core/interfaccia/riquadro_messaggio.dart';
+import '../../../core/navigazione/modulo_aperto.dart';
 import '../dati/repository_dispositivi.dart';
 import '../dominio/pc.dart';
 import 'esito_pc.dart';
@@ -25,6 +26,10 @@ class _StatoFinestraNomePc extends ConsumerState<FinestraNomePc> {
   final _chiave = GlobalKey<FormState>();
   late final TextEditingController _nome;
   late final InvioScrittura _invio;
+  late final ModuloAperto _modulo;
+
+  /// Vero quando la finestra si sta chiudendo e non c'è più niente da perdere.
+  bool _conclusa = false;
 
   @override
   void initState() {
@@ -34,15 +39,25 @@ class _StatoFinestraNomePc extends ConsumerState<FinestraNomePc> {
       ref.read(servizioScritturaProvider).nuovaOperazione,
       messaggioModificato: messaggioPcModificato,
     );
+    _modulo = ref.read(moduloApertoProvider)..registra(_statoModulo);
   }
 
   @override
   void dispose() {
+    _modulo.togli(_statoModulo);
     _nome.dispose();
     super.dispose();
   }
 
   bool get _cambiato => _nome.text.trim() != widget.pc.nome;
+
+  /// Che cosa si perde chiudendo l'app adesso (DFE-94).
+  StatoModulo _statoModulo() {
+    if (_conclusa) return const ModuloPulito();
+    if (_invio.inCorso) return const ModuloInInvio();
+    if (_invio.esitoIncerto) return abbandonoModificaIncerta;
+    return _cambiato ? abbandonoModifiche : const ModuloPulito();
+  }
 
   Future<void> _salva() async {
     if (_invio.inCorso) return;
@@ -64,6 +79,7 @@ class _StatoFinestraNomePc extends ConsumerState<FinestraNomePc> {
     final risposta = await invio;
     if (!mounted) return;
     if (risposta != null) {
+      _conclusa = true;
       chiudiFinestra(
         context,
         EsitoPc.riuscita(
@@ -75,6 +91,7 @@ class _StatoFinestraNomePc extends ConsumerState<FinestraNomePc> {
       return;
     }
     if (_invio.conflitto case final conflitto?) {
+      _conclusa = true;
       chiudiFinestra(context, EsitoPc(errore: conflitto));
       return;
     }
@@ -100,7 +117,11 @@ class _StatoFinestraNomePc extends ConsumerState<FinestraNomePc> {
       child: PopScope(
         canPop: !_invio.operazioneAperta,
         onPopInvokedWithResult: (chiusa, _) {
-          if (!chiusa) _chiudi();
+          if (chiusa) {
+            _conclusa = true;
+          } else {
+            _chiudi();
+          }
         },
         child: AlertDialog(
           scrollable: true,

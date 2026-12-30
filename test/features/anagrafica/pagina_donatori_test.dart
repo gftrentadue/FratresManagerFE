@@ -386,7 +386,7 @@ void main() {
     final (_, server) = await _entra(tester);
 
     await tester.enterText(_campo, 'prova');
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Esci'));
+    await esciConfermando(tester);
     await lascia(tester);
 
     expect(server.richiesteA(_ricerca), isEmpty);
@@ -403,7 +403,8 @@ void main() {
     await _cerca(tester, 'prova');
     await _cerca(tester, 'prova a');
 
-    await _tocca(tester, find.widgetWithText(OutlinedButton, 'Esci'));
+    await esciConfermando(tester);
+    await lascia(tester);
     server.programma(
       'POST /accesso',
       Risponde.json(rispostaAccesso(token: 'altro-token')),

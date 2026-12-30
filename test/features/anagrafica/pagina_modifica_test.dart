@@ -786,7 +786,7 @@ void main() {
       expect(_campo('Nome'), findsOneWidget);
     });
 
-    testWidgets('senza dati scritti, o a finestra chiusa, non chiede', (
+    testWidgets('a finestra chiusa la domanda non parla di modifiche', (
       tester,
     ) async {
       await _apri(tester);
@@ -798,9 +798,12 @@ void main() {
       unawaited(
         WidgetsBinding.instance.handleRequestAppExit().then((r) => esito = r),
       );
-      await lascia(tester);
+      await passiBrevi(tester);
 
       expect(find.text(_abbandono), findsNothing);
+      expect(find.text('Chiudere Fratres Manager?'), findsOneWidget);
+      await confermaDomanda(tester, 'Chiudi');
+      await lascia(tester);
       expect(esito, AppExitResponse.exit);
     });
   });

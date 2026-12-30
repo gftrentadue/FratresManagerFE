@@ -107,7 +107,7 @@ void main() {
       final c = await entra(tester, s);
       expect(scalaDi(c), 130);
 
-      await tester.tap(paginaProtetta());
+      await esciConfermando(tester);
       await lascia(tester);
 
       expect(scalaDi(c), 100);
@@ -400,7 +400,7 @@ void main() {
       final c = await entra(tester, s);
 
       await piu(tester, 3);
-      await tester.tap(paginaProtetta());
+      await esciConfermando(tester);
       await lascia(tester);
 
       final percorsi = [
@@ -430,7 +430,7 @@ void main() {
       );
       await entra(tester, s);
 
-      await tester.tap(paginaProtetta());
+      await esciConfermando(tester);
       await lascia(tester);
 
       expect(s.richiesteA(put), isEmpty);
@@ -448,7 +448,7 @@ void main() {
       await entra(tester, s);
 
       await piu(tester);
-      await tester.tap(paginaProtetta());
+      await esciConfermando(tester);
       await lascia(tester);
 
       expect(s.richiesteA(uscita), hasLength(1));
@@ -472,7 +472,7 @@ void main() {
       expect(s.richiesteA(put), hasLength(1), reason: 'il primo è in volo');
       await piu(tester);
 
-      await tester.tap(paginaProtetta());
+      await esciConfermando(tester);
       await passa(tester, const Duration(milliseconds: 500));
       expect(s.richiesteA(put), hasLength(1), reason: 'si aspetta il primo');
       expect(s.richiesteA(uscita), isEmpty);
@@ -503,6 +503,7 @@ void main() {
           (_) => finita = true,
         ),
       );
+      await confermaDomanda(tester, 'Chiudi');
       await passa(tester, const Duration(milliseconds: 2000));
 
       expect(s.richiesteA(put), hasLength(1));
@@ -528,6 +529,7 @@ void main() {
 
       await piu(tester);
       final risposta = WidgetsBinding.instance.handleRequestAppExit();
+      await confermaDomanda(tester, 'Chiudi');
       await lascia(tester);
       await risposta;
 

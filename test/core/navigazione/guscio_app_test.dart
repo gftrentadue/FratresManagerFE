@@ -281,7 +281,7 @@ void main() {
       );
       await accediDalModulo(tester);
 
-      await tester.tap(paginaProtetta());
+      await esciConfermando(tester);
       await lascia(tester);
 
       expect(find.byType(NavigationRail), findsNothing);

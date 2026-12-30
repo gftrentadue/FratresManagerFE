@@ -170,7 +170,10 @@ class App extends ConsumerStatefulWidget {
 
 class _StatoApp extends ConsumerState<App> {
   late final AppLifecycleListener _ascoltoChiusura;
-  bool _chiedeConferma = false;
+
+  /// L'operatore ha già detto di chiudere: mentre l'uscita è in corso non si
+  /// chiede di nuovo.
+  bool _chiusuraConfermata = false;
 
   @override
   void initState() {
@@ -214,10 +217,11 @@ class _StatoApp extends ConsumerState<App> {
     return true;
   }
 
-  /// Prima di chiudere si prova l'uscita, al massimo [limiteUscita] (DFE-42).
+  /// La «X» e Alt+F4: si chiede conferma (DFE-93), poi prima di chiudere si
+  /// prova l'uscita, al massimo [limiteUscita] (DFE-42).
   Future<AppExitResponse> _chiusura() async {
     // Senza collegamento si chiude subito, anche con la domanda già aperta:
-    // starebbe sotto la copertura, senza modo di rispondere (DFE-69).
+    // starebbe sotto la copertura, senza modo di rispondere (DFE-69, DFE-95).
     if (ref.read(connessioneProvider).coperto) {
       // Aspetta solo un'uscita già partita.
       await ref
@@ -225,14 +229,11 @@ class _StatoApp extends ConsumerState<App> {
           .uscitaPerChiusura(collegato: false);
       return AppExitResponse.exit;
     }
-    // Con una scrittura in volo si chiede conferma (DFE-42), altrimenti con
-    // dati non salvati (DFE-81). Una sola domanda alla volta: un secondo clic
-    // sulla «X» non ne apre un'altra.
-    if (_chiedeConferma) return AppExitResponse.cancel;
-    _chiedeConferma = true;
-    final bool procedi;
-    try {
+    if (!_chiusuraConfermata) {
+      // Con una scrittura in volo la domanda è quella (DFE-42). Con una già a
+      // schermo la risposta è di no: un secondo clic non ne apre un'altra.
       final scritture = ref.read(scrittureInCorsoProvider);
+      final modulo = ref.read(moduloApertoProvider);
       final contesto = ref
           .read(routerProvider)
           .routerDelegate
@@ -240,21 +241,21 @@ class _StatoApp extends ConsumerState<App> {
           .currentState
           ?.overlay
           ?.context;
-      procedi = scritture.ciSono
+      final procedi = scritture.ciSono
           ? await confermaSeScritturaInCorso(
               scritture: scritture,
+              modulo: modulo,
               contesto: contesto,
               uscita: false,
             )
           : await confermaAbbandono(
-              modulo: ref.read(moduloApertoProvider),
+              modulo: modulo,
               contesto: contesto,
               uscita: Uscita.app,
             );
-    } finally {
-      _chiedeConferma = false;
+      if (!procedi) return AppExitResponse.cancel;
+      _chiusuraConfermata = true;
     }
-    if (!procedi) return AppExitResponse.cancel;
     await ref
         .read(servizioAccessoProvider.notifier)
         .uscitaPerChiusura(

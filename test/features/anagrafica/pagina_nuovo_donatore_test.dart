@@ -650,6 +650,17 @@ void main() {
       expect(_percorso(c), percorsoDonatori);
     });
 
+    testWidgets('senza niente di scritto «Indietro» non chiede', (
+      tester,
+    ) async {
+      final (c, _) = await _apri(tester);
+
+      await _tocca(tester, _indietro);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(_percorso(c), percorsoDonatori);
+    });
+
     testWidgets('dal menu si chiede, ogni volta', (tester) async {
       final (c, _) = await _apri(tester);
       await scrivi(tester, _campo('Cognome'), 'Prova');

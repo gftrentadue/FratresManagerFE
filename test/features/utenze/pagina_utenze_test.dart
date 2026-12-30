@@ -1730,6 +1730,213 @@ void main() {
       expect(a.testo(), 'prima');
     });
 
+    group('la «X» con una finestra di Utenze aperta (DFE-94)', () {
+      const semplice = 'Chiudere Fratres Manager?';
+
+      /// Preme la «X», controlla il titolo della domanda e risponde «Resta».
+      Future<void> chiede(WidgetTester tester, String titolo) async {
+        AppExitResponse? risposta;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then(
+            (r) => risposta = r,
+          ),
+        );
+        await lascia(tester);
+        expect(find.text(titolo), findsOneWidget);
+        await tester.tap(find.widgetWithText(TextButton, 'Resta'));
+        await lascia(tester);
+        expect(risposta, AppExitResponse.cancel);
+      }
+
+      Future<void> apriNuova(WidgetTester tester) =>
+          _tocca(tester, _principale('Nuova utenza'));
+
+      testWidgets('«Nuova utenza» vuota: domanda semplice', (tester) async {
+        await _entra(tester);
+        await apriNuova(tester);
+
+        await chiede(tester, semplice);
+      });
+
+      for (final (campo, riempi) in [
+        ('Nome', true),
+        ('Cognome', true),
+        ('ruolo', false),
+      ]) {
+        testWidgets('«Nuova utenza» con solo il $campo: dice che si perde, e '
+            '«Resta» lo tiene', (tester) async {
+          await _entra(tester);
+          await apriNuova(tester);
+          if (riempi) {
+            await scrivi(tester, _campo(campo), 'Anna');
+          } else {
+            await _scegliRuolo(tester, 'Livello 3');
+          }
+
+          await chiede(tester, 'Abbandonare la nuova utenza?');
+
+          // Il menu a tendina tiene anche una copia delle voci, non a schermo.
+          expect(find.text(riempi ? 'Anna' : 'Livello 3'), findsWidgets);
+        });
+      }
+
+      testWidgets('«Chiudi comunque» chiude', (tester) async {
+        await _entra(
+          tester,
+          altri: {
+            'POST /accesso/uscita': [const Risponde(204, '')],
+          },
+        );
+        await apriNuova(tester);
+        await scrivi(tester, _campo('Nome'), 'Anna');
+
+        final risposta = WidgetsBinding.instance.handleRequestAppExit();
+        await confermaDomanda(tester, 'Chiudi comunque');
+        await lascia(tester);
+
+        expect(await risposta, AppExitResponse.exit);
+      });
+
+      testWidgets('chiusa con «Annulla», torna la domanda semplice', (
+        tester,
+      ) async {
+        await _entra(tester);
+        await apriNuova(tester);
+        await scrivi(tester, _campo('Nome'), 'Anna');
+        await _tocca(tester, find.widgetWithText(TextButton, 'Annulla'));
+
+        await chiede(tester, semplice);
+      });
+
+      testWidgets('«Modifica utenza»: semplice finché non cambia niente, poi '
+          'dice che si perde', (tester) async {
+        await _entra(tester);
+        await _apriRiga(tester, 'Bianchi Giulia');
+        await _tocca(tester, _principale('Modifica'));
+        await chiede(tester, semplice);
+
+        await scrivi(tester, _campo('Cognome'), 'Bianchini');
+
+        await chiede(tester, 'Abbandonare le modifiche?');
+        expect(find.text('Bianchini'), findsOneWidget);
+      });
+
+      for (final (caso, titolo, creazione) in [
+        ('creazione', 'Non so se l\'utenza è stata creata', true),
+        ('modifica', 'Non so se la modifica è stata registrata', false),
+      ]) {
+        testWidgets('$caso dall\'esito incerto: lo dice', (tester) async {
+          final cadute = List<Esito>.filled(3, Fallisce.connessione());
+          await _entra(
+            tester,
+            altri: {'POST /utenti': cadute, 'PATCH /utenti/$_idGiulia': cadute},
+          );
+          if (creazione) {
+            await apriNuova(tester);
+            await scrivi(tester, _campo('Nome'), 'Anna');
+            await scrivi(tester, _campo('Cognome'), 'Bruni');
+            await _scegliRuolo(tester, 'Livello 3');
+            await _tocca(tester, _principale('Crea utenza'));
+          } else {
+            await _apriRiga(tester, 'Bianchi Giulia');
+            await _tocca(tester, _principale('Modifica'));
+            await scrivi(tester, _campo('Cognome'), 'Bianchini');
+            await _tocca(tester, _principale('Salva'));
+          }
+          await avanza(tester, const Duration(seconds: 5));
+          expect(_principale('Riprova'), findsOneWidget);
+
+          await chiede(tester, titolo);
+        });
+      }
+
+      const genera = 'POST /utenti/$_idAnna/codice-primo-accesso';
+      const nonConsegnato = 'Chiudere senza aver consegnato il codice?';
+
+      testWidgets('codice a schermo: lo dice, anche dopo «Copia»; consegnato, '
+          'domanda semplice', (tester) async {
+        appunti(tester);
+        await _entra(
+          tester,
+          altri: {
+            genera: [
+              Risponde.json({'codice_primo_accesso': 'Qx7mK2pL'}),
+            ],
+          },
+        );
+        await _apriRiga(tester, 'Neri Anna');
+        await _tocca(tester, _pulsante('Genera codice'));
+
+        await chiede(tester, nonConsegnato);
+        await _tocca(tester, _pulsante('Copia'));
+        await chiede(tester, nonConsegnato);
+        expect(find.text('Ho consegnato il codice'), findsOneWidget);
+
+        await _tocca(tester, find.text('Ho consegnato il codice'));
+        await chiede(tester, semplice);
+      });
+
+      testWidgets('codice non generato: domanda semplice', (tester) async {
+        await _entra(
+          tester,
+          altri: {
+            genera: [Risponde.errore(400, 'ERRORE_DI_PROVA')],
+          },
+        );
+        await _apriRiga(tester, 'Neri Anna');
+        await _tocca(tester, _pulsante('Genera codice'));
+
+        await chiede(tester, semplice);
+      });
+
+      testWidgets('a 150 % la domanda sul codice sta nella finestra', (
+        tester,
+      ) async {
+        await _entra(
+          tester,
+          altri: {
+            genera: [
+              Risponde.json({'codice_primo_accesso': 'Qx7mK2pL'}),
+            ],
+            'PUT /accesso/scala-testo': [const Risponde(204, '')],
+          },
+        );
+        await _apriRiga(tester, 'Neri Anna');
+        await _tocca(tester, _pulsante('Genera codice'));
+        // La scala si cambia a finestra aperta: a 150 % l'elenco non mostra
+        // tutte le righe insieme.
+        await a150(tester);
+        await lascia(tester);
+
+        await chiede(tester, nonConsegnato);
+
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('senza collegamento chiude subito, anche con dati scritti '
+          '(DFE-95)', (tester) async {
+        final (_, server) = await _entra(tester);
+        await apriNuova(tester);
+        await scrivi(tester, _campo('Nome'), 'Anna');
+        for (var i = 0; i < 6; i++) {
+          server.programma('GET /stato', Fallisce.connessione());
+        }
+        await avanza(tester, const Duration(seconds: 12));
+        expect(find.text('Server non raggiungibile'), findsOneWidget);
+
+        AppExitResponse? risposta;
+        unawaited(
+          WidgetsBinding.instance.handleRequestAppExit().then(
+            (r) => risposta = r,
+          ),
+        );
+        await lascia(tester);
+
+        expect(find.text('Abbandonare la nuova utenza?'), findsNothing);
+        expect(risposta, AppExitResponse.exit);
+      });
+    });
+
     group('chiusura e uscita con una scrittura in corso (DFE-42)', () {
       Future<(Completer<Esito>, ServerPerPercorso)> inVolo(
         WidgetTester tester,
@@ -1974,7 +2181,7 @@ void main() {
         expect(find.textContaining('Uscire comunque?'), findsNothing);
         expect(container.read(sessioneProvider), isNotNull);
       });
-      testWidgets('la «X» senza scritture in corso non chiede niente', (
+      testWidgets('la «X» senza scritture in corso fa la domanda semplice', (
         tester,
       ) async {
         await _entra(
@@ -1987,7 +2194,11 @@ void main() {
         final risposta = WidgetsBinding.instance.handleRequestAppExit();
         await lascia(tester);
 
+        await passiBrevi(tester);
         expect(find.text('C\'è un\'operazione in corso'), findsNothing);
+        expect(find.text('Chiudere Fratres Manager?'), findsOneWidget);
+        await confermaDomanda(tester, 'Chiudi');
+        await lascia(tester);
         expect(await risposta, AppExitResponse.exit);
       });
 

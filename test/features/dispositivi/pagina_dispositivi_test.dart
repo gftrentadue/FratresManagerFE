@@ -268,6 +268,52 @@ void main() {
       expect(risposta, AppExitResponse.cancel);
       expect(find.text('Nome del PC modificato.'), findsOneWidget);
     });
+    for (final (caso, nome, titolo) in [
+      ('invariato', 'PC-SALA', 'Chiudere Fratres Manager?'),
+      ('cambiato', 'PC-AMBULATORIO', 'Abbandonare le modifiche?'),
+    ]) {
+      testWidgets('la «X» con il nome $caso: «$titolo» (DFE-94)', (
+        tester,
+      ) async {
+        await _entra(tester);
+        await _apriRiga(tester, 'PC-SALA');
+        await _tocca(tester, _principale('Rinomina'));
+        await scrivi(tester, _campoNome(), nome);
+
+        final risposta = WidgetsBinding.instance.handleRequestAppExit();
+        await lascia(tester);
+        expect(find.text(titolo), findsOneWidget);
+        await _tocca(tester, find.widgetWithText(TextButton, 'Resta'));
+
+        expect(await risposta, AppExitResponse.cancel);
+        expect(find.text('Rinomina il PC'), findsOneWidget);
+      });
+    }
+
+    testWidgets('la «X» dopo un esito incerto lo dice (DFE-94)', (
+      tester,
+    ) async {
+      await _entra(
+        tester,
+        altri: {_patch: List.filled(3, Fallisce.connessione())},
+      );
+      await _apriRiga(tester, 'PC-SALA');
+      await _tocca(tester, _principale('Rinomina'));
+      await scrivi(tester, _campoNome(), 'PC-AMBULATORIO');
+      await _tocca(tester, _principale('Salva'));
+      await avanza(tester, const Duration(seconds: 5));
+      expect(_principale('Riprova'), findsOneWidget);
+
+      final risposta = WidgetsBinding.instance.handleRequestAppExit();
+      await lascia(tester);
+      expect(
+        find.text('Non so se la modifica è stata registrata'),
+        findsOneWidget,
+      );
+      await _tocca(tester, find.widgetWithText(TextButton, 'Resta'));
+      expect(await risposta, AppExitResponse.cancel);
+    });
+
     testWidgets('un nome vuoto non parte', (tester) async {
       final (_, server) = await _entra(tester);
       await _apriRiga(tester, 'PC-SALA');

@@ -593,7 +593,7 @@ void main() {
         final c = await apriApp(tester, s);
         await accediDalModulo(tester);
 
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Esci'));
+        await esciConfermando(tester);
         await lascia(tester);
 
         expect(find.text('Accesso'), findsOneWidget);
@@ -620,7 +620,7 @@ void main() {
       await apriApp(tester, s);
       await accediDalModulo(tester);
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Esci'));
+      await esciConfermando(tester);
       await lascia(tester);
 
       expect(find.text('Accesso'), findsOneWidget);
@@ -689,6 +689,7 @@ void main() {
       expect(c.read(connessioneProvider), const Collegato());
 
       final risposta = WidgetsBinding.instance.handleRequestAppExit();
+      await confermaDomanda(tester, 'Chiudi');
       await lascia(tester);
 
       expect(await risposta, AppExitResponse.exit);
@@ -715,6 +716,7 @@ void main() {
           (_) => chiusa = true,
         ),
       );
+      await confermaDomanda(tester, 'Chiudi');
       await avanza(tester, const Duration(milliseconds: 1500));
       expect(chiusa, isFalse, reason: 'prima dei 3 secondi aspetta');
 
@@ -723,13 +725,17 @@ void main() {
       expect(limiteUscita, const Duration(seconds: 3));
     });
 
-    testWidgets('senza sessione chiude subito', (tester) async {
+    testWidgets('senza sessione chiude senza chiamare il Server', (
+      tester,
+    ) async {
       final s = server();
       await apriApp(tester, s);
 
-      final risposta = await WidgetsBinding.instance.handleRequestAppExit();
+      final risposta = WidgetsBinding.instance.handleRequestAppExit();
+      await confermaDomanda(tester, 'Chiudi');
+      await lascia(tester);
 
-      expect(risposta, AppExitResponse.exit);
+      expect(await risposta, AppExitResponse.exit);
       expect(s.richiesteA(uscita), isEmpty);
     });
 
@@ -843,7 +849,7 @@ void main() {
     final prima = c.read(routerProvider);
 
     await accediDalModulo(tester);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Esci'));
+    await esciConfermando(tester);
     await lascia(tester);
 
     expect(identical(c.read(routerProvider), prima), isTrue);

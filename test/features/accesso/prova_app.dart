@@ -120,6 +120,30 @@ Future<void> tab(WidgetTester tester) async {
 /// pagina di chi non ha funzioni).
 Finder paginaProtetta() => find.widgetWithText(OutlinedButton, 'Esci');
 
+/// Pochi passi brevi, 200 ms in tutto: bastano ad aprire una domanda e non a
+/// far scattare le attese della ricerca e del salvataggio della scala.
+Future<void> passiBrevi(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// Risponde alla domanda di uscita (DFE-93) con il pulsante [etichetta]:
+/// «Esci» o «Chiudi».
+Future<void> confermaDomanda(WidgetTester tester, String etichetta) async {
+  await passiBrevi(tester);
+  await tester.tap(find.widgetWithText(FilledButton, etichetta));
+  await tester.pump();
+}
+
+/// «Esci» e la conferma.
+Future<void> esciConfermando(WidgetTester tester) async {
+  await tester.ensureVisible(paginaProtetta());
+  await tester.pump();
+  await tester.tap(paginaProtetta());
+  await confermaDomanda(tester, 'Esci');
+}
+
 /// Preme Ctrl + [tasto], [volte] volte, come farebbe l'operatore (DFE-48).
 Future<void> premiScorciatoia(
   WidgetTester tester,
