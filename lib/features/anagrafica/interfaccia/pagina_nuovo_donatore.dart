@@ -17,6 +17,7 @@ import '../dati/repository_donatori.dart';
 import '../dominio/elenchi.dart';
 import '../dominio/nuovo_donatore.dart';
 import '../dominio/testi_scheda.dart';
+import 'campi_donatore.dart';
 import 'campo_comune.dart';
 import 'campo_giorni_preferiti.dart';
 
@@ -184,7 +185,7 @@ class _StatoNuovoDonatore extends ConsumerState<PaginaNuovoDonatore> {
   Widget _campoEtaFertile(Giorno oggi, {required bool bloccato}) {
     final eta = _etaDonna(oggi);
     final sotto = eta == EtaDonna.sottoIlLimite;
-    return _scelta<bool>(
+    return CampoScelta<bool>(
       etichetta: 'Età fertile',
       valore: sotto ? _etaFertile ?? true : _etaFertile,
       voci: const {true: 'Sì', false: 'No'},
@@ -258,46 +259,13 @@ class _StatoNuovoDonatore extends ConsumerState<PaginaNuovoDonatore> {
     bool primo = false,
   }) => SizedBox(
     width: larghezza,
-    child: TextFormField(
+    child: CampoTesto(
       controller: controller,
-      enabled: abilitato,
-      autofocus: primo,
-      textInputAction: TextInputAction.next,
-      inputFormatters: [
-        if (massimo != null) LengthLimitingTextInputFormatter(massimo),
-      ],
-      decoration: InputDecoration(labelText: etichetta, errorMaxLines: 3),
-      validator: controlla,
-    ),
-  );
-
-  /// Un elenco a discesa. La voce [vuoto] vale «non inviare»; con `null` non
-  /// c'è.
-  Widget _scelta<T extends Object>({
-    required String etichetta,
-    required T? valore,
-    required Map<T, String> voci,
-    required ValueChanged<T?>? onChanged,
-    String? vuoto = 'Non indicato',
-    String? aiuto,
-    double larghezza = _medio,
-  }) => SizedBox(
-    key: ValueKey(etichetta),
-    width: larghezza,
-    child: DropdownButtonFormField<T?>(
-      initialValue: valore,
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: etichetta,
-        helperText: aiuto,
-        helperMaxLines: 3,
-      ),
-      items: [
-        if (vuoto != null) DropdownMenuItem<T?>(child: Text(vuoto)),
-        for (final MapEntry(key: chiave, value: testo) in voci.entries)
-          DropdownMenuItem<T?>(value: chiave, child: Text(testo)),
-      ],
-      onChanged: onChanged,
+      etichetta: etichetta,
+      abilitato: abilitato,
+      massimo: massimo,
+      controlla: controlla,
+      primo: primo,
     ),
   );
 
@@ -356,7 +324,8 @@ class _StatoNuovoDonatore extends ConsumerState<PaginaNuovoDonatore> {
                   massimo: Lunghezze.codiceFiscale,
                   controlla: controllaCodiceFiscale,
                 ),
-                _scelta<String>(
+                CampoScelta<String>(
+                  larghezza: _medio,
                   etichetta: 'Sesso',
                   valore: _sesso,
                   voci: {
@@ -458,7 +427,8 @@ class _StatoNuovoDonatore extends ConsumerState<PaginaNuovoDonatore> {
             _Sezione(
               titolo: 'Dati sanitari e preferenze',
               campi: [
-                _scelta<String>(
+                CampoScelta<String>(
+                  larghezza: _medio,
                   etichetta: 'Gruppo sanguigno',
                   valore: _gruppo,
                   voci: {
@@ -468,7 +438,8 @@ class _StatoNuovoDonatore extends ConsumerState<PaginaNuovoDonatore> {
                       ? null
                       : (scelto) => setState(() => _gruppo = scelto),
                 ),
-                _scelta<String>(
+                CampoScelta<String>(
+                  larghezza: _medio,
                   etichetta: 'Fattore RH',
                   valore: _fattore,
                   voci: {

@@ -6,9 +6,10 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P6 – Modifica, stato e segni (**Da fare**). P1, P2, P3, P4 e P5 sono **Fatto**.
-- Prossima azione: il codice di P6 (DFE-81, DFE-82), leggendo le note di P5 e di P6.
-- In attesa dell'utente: il commit della chiusura di P5 e il via libera a P6.
+- Passo corrente: P6 – Modifica, stato e segni (**In corso**: codice e prove automatiche fatti, manca
+  la prova a mano). P1, P2, P3, P4 e P5 sono **Fatto**.
+- Prossima azione: la prova a mano di P6 (note di P6); superata, P6 passa a **Fatto** e si va a P7.
+- In attesa dell'utente: la prova a mano di P6 e il commit.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -201,7 +202,7 @@ di P9 e P10.
     nessun comune si trova o l'elenco non risponde: dice di correggere o lasciare vuoto.
 
 ### P6 – Modifica, stato e segni
-- Stato: Da fare
+- Stato: In corso (29/12/2026)
 - Specifiche: 5.2, 6.2, 6.6, 7.3
 - Cosa: finestre di modifica per sezione e azioni di DFE-81 e DFE-82.
 - File: `lib/features/anagrafica/`, `test/`, `test_integrazione/casi/`.
@@ -209,12 +210,43 @@ di P9 e P10.
   modifica, motivo obbligatorio, avviso di prenotazione annullata, conflitto di versione, scheda
   anonimizzata o unita nel frattempo, 150 %; `verifica` e `integrazione` passano; rilettura; prova a
   mano.
-- Note per riprendere: tornando ATTIVO la versione può salire di più di 1 (ricalcolo delle
-  benemerenze): lì il messaggio «La scheda era cambiata» (DFE-75) sarebbe falso. Si rilegge sempre.
-  A `InvioScrittura` vanno passati in `codiciDiConflitto`: `DONATORE_NON_TROVATO`, `SCHEDA_UNITA`,
-  `SCHEDA_ANONIMIZZATA`, `PERIODO_NON_TROVATO`, `DONAZIONE_NON_TROVATA`, `CONSENSO_NON_TROVATO`
-  (vale anche per P7 e P8). `etaFertileDaInviare` (DFE-91) vale solo per l'inserimento: in
-  «Verifica età fertile» (DFE-82) anche il «Sì» si invia, perché lì la verifica è voluta.
+- Note per riprendere: codice, prove e rilettura fatti. Il corpo si compone in
+  `dominio/modifica_donatore.dart` (`soloCambiati`); le finestre per sezione sono in
+  `finestre_modifica.dart`, le azioni in `finestre_azioni.dart`, l'esito che la pagina mostra in
+  `esito_scheda.dart`.
+  - Per P7 e P8: `FinestraScheda` scrive solo con `PATCH /donatori/{id}`; per consensi, periodi e
+    donazioni l'invio va passato come parametro. `codiciSchedaCambiata` ha i tre codici della scheda:
+    vanno aggiunti `PERIODO_NON_TROVATO`, `DONAZIONE_NON_TROVATA` e `CONSENSO_NON_TROVATO`.
+  - «La scheda era cambiata» si dice solo se la versione sale di più di 1 e non si sta tornando
+    ATTIVO (lì il ricalcolo delle benemerenze la può far salire da sé).
+  - `CampoComune` non suggerisce finché il testo è quello con cui si è aperto: prima, con un clic e
+    Invio, un comune omonimo salvato passava al primo dell'elenco.
+  - Scelte di dettaglio che DFE-81 e DFE-82 non fissano, segnalate all'utente: «Salva» è spento
+    finché non cambia niente e si controllano i soli campi cambiati; «Cambia stato» è una finestra
+    sola con «Conferma», e corregge anche il motivo di chi è già non attivo; «Verifica età fertile»
+    non ha una risposta già scelta; «Annulla», Esc e il clic fuori scartano i dati senza chiedere,
+    come in FE-1, mentre la «X» chiede; «Apri la scheda» dalla finestra chiede conferma; i pulsanti
+    si spengono su una scheda anonimizzata o se la rilettura fallisce; dopo una scrittura la pagina
+    dice «Scheda modificata.», «Stato cambiato.», «Verifica registrata.» o «Segno tolto.».
+  - Limite delle prove: l'integrazione dimostra che il Server accetta i due corpi che tolgono i
+    segni, non che tolga un segno presente (l'API non li crea): lo copre la prova a mano. L'avviso di
+    prenotazione annullata è invece provato sul Server vero.
+  - Prova a mano, con dati inventati (`.\scripts\donatori_prova.ps1` mette i due segni su
+    «Senzadata Piero»):
+    1. «D'Àlbero Giulia», «Modifica» in Anagrafica: «Salva» è spento; si cambia il nome e si salva
+       («Scheda modificata.»). Si riapre e «Annulla»: il messaggio sparisce.
+    2. Recapiti: si svuota il telefono e si scrive un CAP; nella scheda il telefono è «—».
+    3. Anagrafica: nel comune di nascita già scritto, un clic e Invio non cambiano niente; poi si
+       scrive «Castro», si sceglie uno dei due e si salva.
+    4. Dati sanitari: gruppo, «Solo weekend», note. «Verifica età fertile»: «Sì» o «No», e la data
+       della verifica è quella di oggi.
+    5. Anagrafica, sesso «Maschio»: avviso su «Età fertile»; salvando si svuota. Poi si rimette
+       «Femmina».
+    6. «Cambia stato», «Non attivo»: senza motivo non passa; con il motivo, avviso, «Conferma»,
+       «Stato cambiato.». Poi di nuovo «Attivo».
+    7. «Senzadata Piero»: si tolgono i due segni, con conferma; i due pulsanti spariscono.
+    8. Con una finestra aperta e dati scritti, la «X»: chiede, e «Resta» li tiene.
+    9. A 150 %, le finestre si scorrono e i pulsanti si raggiungono.
 
 ### P7 – Consensi e periodi
 - Stato: Da fare
@@ -320,3 +352,4 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 29/12/2026 | P5 | DFE-91 sviluppata; DFE-92 già nel codice, ora fissata da una prova. `scripts\verifica.ps1` passa (683 test), `scripts\integrazione.ps1` passa (46 prove, con il limite dei 48 anni sul Server vero). Rilettura con un modello più potente fatta e corretta. Manca la prova a mano | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
 | 29/12/2026 | P5 | Dalla prova a mano: errore del comune di nascita che dice come andare avanti, e comuni inventati in `fratres_dev` con lo script dei donatori. `scripts\verifica.ps1` passa (685 test); integrazione non rieseguita (cambiano l'interfaccia e lo script). Prova a mano da completare | `feat(anagrafica): aggiunge l'inserimento di un nuovo donatore` |
 | 29/12/2026 | P5 | Prova a mano superata e commit fatto (riferiti dall'utente): P5 **Fatto**. Solo documentazione, verifica non rieseguita | `docs(piani): chiude il passo P5 di FE-2` |
+| 29/12/2026 | P6 | Finestre di modifica per sezione, «Cambia stato», «Verifica età fertile» e «Togli il segno», con il caso di integrazione. `scripts\integrazione.ps1` passa (52 prove). Rilettura con un modello più potente fatta e corretta (comune già scritto cambiato da un Invio, esito che restava dopo «Annulla», conferma su «Apri la scheda»): dopo le correzioni `scripts\verifica.ps1` passa (740 test), integrazione non rieseguita (cambiano solo l'interfaccia e le prove dei widget). Manca la prova a mano | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |

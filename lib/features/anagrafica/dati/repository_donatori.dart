@@ -25,6 +25,15 @@ abstract interface class RepositoryDonatori {
     Operazione operazione,
     Map<String, Object?> campi,
   );
+
+  /// `PATCH /donatori/{id}`, con i soli campi cambiati e la [versione] letta;
+  /// un `null` svuota il campo.
+  Future<RispostaScrittura> modifica(
+    Operazione operazione, {
+    required String id,
+    required int versione,
+    required Map<String, Object?> campi,
+  });
 }
 
 class RepositoryDonatoriApi implements RepositoryDonatori {
@@ -42,6 +51,20 @@ class RepositoryDonatoriApi implements RepositoryDonatori {
     '/donatori',
     operazione: operazione,
     corpo: campi,
+  );
+
+  @override
+  Future<RispostaScrittura> modifica(
+    Operazione operazione, {
+    required String id,
+    required int versione,
+    required Map<String, Object?> campi,
+  }) => _scrittura.esegui(
+    'PATCH',
+    '/donatori/${Uri.encodeComponent(id)}',
+    operazione: operazione,
+    corpo: campi,
+    versione: versione,
   );
 
   @override

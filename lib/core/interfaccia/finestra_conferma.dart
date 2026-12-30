@@ -26,6 +26,7 @@ class FinestraConfermaScrittura<T> extends ConsumerStatefulWidget {
     required this.daControllare,
     this.conProcediComunque = true,
     this.codiciDiConflitto = const {},
+    this.messaggioIncerto = messaggioEsitoIncerto,
   });
 
   final String titolo;
@@ -35,6 +36,9 @@ class FinestraConfermaScrittura<T> extends ConsumerStatefulWidget {
   /// [InvioScrittura.codiciDiConflitto].
   final String messaggioModificato;
   final Set<String> codiciDiConflitto;
+
+  /// Che cosa dire se si chiude senza sapere se la scrittura è avvenuta.
+  final String messaggioIncerto;
 
   /// `false` per le richieste che non accettano
   /// `conferma_lavoro_in_sospeso`: il 409 resta un errore da leggere.
@@ -86,7 +90,9 @@ class _StatoFinestraConferma<T>
   void _chiudi() {
     if (_invio.inCorso) return;
     Navigator.of(context).pop(
-      _invio.esitoIncerto ? widget.daControllare(messaggioEsitoIncerto) : null,
+      _invio.esitoIncerto
+          ? widget.daControllare(widget.messaggioIncerto)
+          : null,
     );
   }
 

@@ -92,4 +92,35 @@ void main() {
     expect(risposta.id, idDonatore(40));
     expect(risposta.dati['matricola'], 40);
   });
+
+  test('modifica: PATCH con la versione letta, e i null restano', () async {
+    final (repo, server) = repository([
+      Risponde.json({'id': idDonatore(40), 'versione': 4}),
+    ]);
+    final operazione = ServizioScrittura(
+      ClientApi(
+        indirizzo: Uri.parse('http://127.0.0.1:8000/api/v1'),
+        idDispositivo: '3f8a1c2e-5b7d-4e9a-8c10-2d6f4a9b1e73',
+        token: () => null,
+        sessioneNonValida: (_, _) {},
+      ),
+    ).nuovaOperazione();
+
+    final risposta = await repo.modifica(
+      operazione,
+      id: 'a/b',
+      versione: 3,
+      campi: {'telefono': null},
+    );
+
+    final r = server.richieste.single;
+    expect(r.metodo, 'PATCH');
+    expect(r.uri.path, '/api/v1/donatori/a%2Fb');
+    expect(r.intestazione('X-Operazione'), operazione.id);
+    final corpo = r.corpo! as Map<String, Object?>;
+    expect(corpo.keys.toSet(), {'telefono', 'versione', 'ora_modifica'});
+    expect(corpo['telefono'], isNull);
+    expect(corpo['versione'], 3);
+    expect(risposta.versione, 4);
+  });
 }

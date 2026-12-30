@@ -80,7 +80,18 @@ class _StatoCampoComune extends ConsumerState<CampoComune> {
   /// arrivi il nuovo [CampoComune.scelto], e direbbe ancora «Scegli il comune».
   late Comune? _scelto = widget.scelto;
 
+  /// Il testo con cui il campo si è aperto, fino alla prima modifica: finché
+  /// è quello non si suggerisce niente, o un Invio nel campo cambierebbe il
+  /// comune salvato (`RawAutocomplete` cerca anche al solo muovere il cursore).
+  String? _intatto;
+
   bool get _daElenco => widget.onScelto != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _intatto = widget.controller.text.trim();
+  }
 
   @override
   void didUpdateWidget(CampoComune prima) {
@@ -96,6 +107,8 @@ class _StatoCampoComune extends ConsumerState<CampoComune> {
 
   Future<List<Comune>> _opzioni(TextEditingValue valore) {
     final testo = valore.text.trim();
+    if (testo == _intatto) return Future.value(const []);
+    _intatto = null;
     if (testo.length < 2) {
       _cercato = null;
       return Future.value(const []);
