@@ -6,10 +6,10 @@ RNF-09, RNF-13 · Backend: fase 3 conclusa (README, «Anagrafica e ricerca», «
 anonimizzazione delle schede», «Scritture», «Errori»; campi di richieste e risposte in `/api/v1/docs`)
 
 ## Stato attuale
-- Passo corrente: P6-bis – Conferma all'uscita (**In corso**: codice, prove e rilettura fatti, manca
-  la prova a mano). P1, P2, P3, P4, P5 e P6 sono **Fatto**, con il commit di P6 fatto.
-- Prossima azione: la prova a mano di P6-bis (nelle sue note); poi P7.
-- In attesa dell'utente: l'esito della prova a mano di P6-bis.
+- Passo corrente: P6-ter – Appunti alla chiusura (**Da fare**: DFE-96 in proposta). P1, P2, P3, P4,
+  P5, P6 e P6-bis sono **Fatto**.
+- Prossima azione: l'utente decide DFE-96; poi il codice di P6-ter e, dopo, P7.
+- In attesa dell'utente: la conferma di DFE-96 e il via libera al codice di P6-ter.
 
 ## Obiettivo e confini
 Alla fine della fase LIVELLO_1, LIVELLO_2 e AMMINISTRATORE_SISTEMA cercano un donatore, aprono la
@@ -88,6 +88,7 @@ di P9 e P10.
 | DFE-93 | Da quali uscite, e con che messaggio quando non c'è niente in sospeso? (richiesta dell'utente dalla prova di P6: la conferma c'è sempre) | «X» e Alt+F4: «Chiudere Fratres Manager?», «Resta» / «Chiudi»; «Esci»: «Uscire dal gestionale?», «Resta» / «Esci»; anche alla schermata di accesso. Dove oggi c'è un messaggio che dice che cosa si perde, resta quello, senza seconda domanda. Non chiedono le uscite che non decide l'operatore (sessione terminata dal Server) e il cambio di pagina. Alt.: solo la «X»; nessuna domanda al login | Confermata (30/12/2026) | DFE-42, DFE-81 |
 | DFE-94 | I moduli che oggi perdono dati senza dirlo | Messaggio che dice che cosa si perde anche per «Nuova utenza» e «Modifica utenza», nome del PC e codice di primo accesso a schermo (non si può rileggere). Alt.: lì solo il messaggio generico | Confermata (30/12/2026) | DFE-59, DFE-81 |
 | DFE-95 | La «X» senza collegamento | La «X» e Alt+F4 continuano a chiudere subito, anche con dati scritti: DFE-69 e DFE-92 restano, ed è l'unica eccezione a DFE-93. Alt.: la domanda sopra la copertura «Non collegato» (tocca la struttura del guscio) | Confermata (30/12/2026) | DFE-69, DFE-92 |
+| DFE-96 | Il codice di primo accesso copiato resta negli appunti se si chiude l'app con la sua finestra aperta (dalla prova a mano di P6-bis) | Prima di ogni chiusura, anche senza collegamento, l'app aspetta (al massimo 1 s, dentro i 3 s di DFE-42) che gli appunti si svuotino, se contengono ancora il codice. Con «Resta» non si toccano. La finestra registra solo l'azione di pulizia: il codice resta suo (DFE-59). Alt.: svuotare dal C++ quando la finestra di Windows si chiude (non dipende da Dart, ma le prove automatiche non lo coprono); lasciare com'è, avvisando nella domanda | Proposta | DFE-59, DFE-74, DFE-42, DFE-95 |
 
 ## Passi
 
@@ -258,7 +259,7 @@ di P9 e P10.
     9. A 150 %, le finestre si scorrono e i pulsanti si raggiungono.
 
 ### P6-bis – Conferma all'uscita
-- Stato: In corso (30/12/2026: manca la prova a mano)
+- Stato: Fatto (30/12/2026)
 - Specifiche: —
 - Cosa: DFE-93, DFE-94, DFE-95 (richiesta dell'utente del 30/12/2026).
 - File: `lib/app.dart`, `lib/core/navigazione/`, `lib/features/utenze/`, `lib/features/dispositivi/`,
@@ -266,7 +267,9 @@ di P9 e P10.
 - Fatto quando: test su «X» ed «Esci» con e senza dati scritti, con una scrittura in corso, al
   login e con i moduli di DFE-94; senza collegamento si chiude ancora subito; una domanda sola anche
   premendo due volte; `verifica` e `integrazione` passano; rilettura; prova a mano.
-- Note per riprendere: codice, prove e rilettura fatti.
+- Note per riprendere: codice, prove e rilettura fatti; prova a mano superata (riferita dall'utente
+  il 30/12/2026). Dal punto 4: chiudendo con il codice a schermo dopo «Copia», il codice si incolla
+  ancora (difetto precedente a questo passo, va in P6-ter).
   - Le domande stanno in `conferma_chiusura.dart`: `confermaAbbandono` (quella semplice con
     `ModuloPulito`, mai per menu e «Indietro») e `confermaSeScritturaInCorso`; tutte e due usano
     `ModuloAperto.domandaAperta`, così ce n'è una sola. Dopo il «Chiudi» `app.dart` non chiede più
@@ -294,6 +297,22 @@ di P9 e P10.
     5. «Nuovo donatore» con dati scritti: «Esci» e «X» fanno una domanda sola, sui dati.
     6. Backend spento e «Nuova utenza» compilata: comparsa la copertura, la «X» chiude subito.
     7. A 150 %: la domanda e i pulsanti si vedono interi.
+
+### P6-ter – Appunti alla chiusura
+- Stato: Da fare
+- Specifiche: 7.8
+- Cosa: DFE-96.
+- File: `lib/app.dart`, `lib/core/navigazione/`, `lib/features/utenze/`, `test/`.
+- Fatto quando: test su «X» con e senza collegamento, seconda «X» durante l'uscita, altro testo negli
+  appunti, «Resta», canale degli appunti che non risponde (si chiude lo stesso); `verifica` passa;
+  rilettura; prova a mano con Ctrl+V nel Blocco note, con il backend acceso e spento.
+- Note per riprendere: nessun codice scritto.
+  - Oggi gli appunti si svuotano solo in `dispose` di `FinestraCodice`, senza attesa: chiudendo l'app
+    il processo termina prima, o la finestra non viene eliminata. `svuota` in
+    `appunti_riservati.cpp` risponde a svuotamento fatto: basta aspettarla.
+  - Nelle prove gli appunti si leggono nel `then` di `handleRequestAppExit()`, con un canale finto
+    lento: dopo `lascia()` passerebbero anche con il difetto.
+  - Resta fuori l'arresto forzato dell'app (e di Windows).
 
 ### P7 – Consensi e periodi
 - Stato: Da fare
@@ -405,3 +424,4 @@ di P2 (comuni e ospedali di prova), R-5 e R-6 sono documentate nel suo README.
 | 30/12/2026 | P6 | Prova a mano superata (riferita dall'utente): P6 **Fatto**. `scripts\integrazione.ps1` passa (52 prove) sul codice finale, dopo `scripts\verifica.ps1` (740 test). Aggiunte la richiesta R-11 e il passo P6-bis con DFE-93 … DFE-95 in proposta | `feat(anagrafica): aggiunge la modifica della scheda, dello stato e dei segni` |
 | 30/12/2026 | P6-bis | Commit di P6 fatto (riferito dall'utente). Confermate DFE-93 e DFE-94; per DFE-95 scelta l'alternativa (senza collegamento la «X» chiude subito). Nessun codice, verifica non eseguita (solo documentazione) | `docs(piani): conferma le decisioni sulla conferma all'uscita` |
 | 30/12/2026 | P6-bis | Domanda di conferma a ogni uscita con «Esci», «X» e Alt+F4 (DFE-93), messaggio su ciò che si perde anche nelle finestre di utenze, codice e nome del PC (DFE-94), senza collegamento invariato (DFE-95). `scripts\verifica.ps1` passa (770 test), `scripts\integrazione.ps1` passa (52 prove). Rilettura con un modello più potente fatta. Manca la prova a mano | `feat(navigazione): chiede conferma a ogni uscita dal gestionale` |
+| 30/12/2026 | P6-bis | Prova a mano superata (riferita dall'utente): P6-bis **Fatto**. Il codice di primo accesso resta negli appunti chiudendo l'app con la sua finestra aperta: aggiunti il passo P6-ter e DFE-96 in proposta. Solo documentazione, verifica non rieseguita | `docs(piani): chiude il passo P6-bis di FE-2` |
